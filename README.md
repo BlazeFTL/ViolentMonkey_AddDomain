@@ -4,7 +4,7 @@
 
 <h1>ViolentMonkey — AddDomain Fork</h1>
 
-<p><b>Add any domain to a script's <code>@match</code> rules in one tap — from the popup or the dashboard.</b></p>
+<p><b>Violentmonkey for Firefox on Android, with one-tap "add this site to my script", a touch-friendly popup and a cleaner editor.</b></p>
 
 [![Build](https://img.shields.io/github/actions/workflow/status/BlazeFTL/ViolentMonkey_AddDomain/BuildFork.yml?branch=master&label=Build&logo=github&style=flat-square)](https://github.com/BlazeFTL/ViolentMonkey_AddDomain/actions)
 [![Upstream](https://img.shields.io/badge/upstream-violentmonkey-7c3aed?style=flat-square&logo=github)](https://github.com/violentmonkey/violentmonkey)
@@ -14,51 +14,63 @@
 
 ---
 
-## What This Fork Adds
+## What is this?
 
-Upstream Violentmonkey has no built-in way to add a domain to a script's `@match` without editing its header by hand. This fork fixes that and adds a lighter, touch-friendly UI.
+[Violentmonkey](https://violentmonkey.github.io/) runs userscripts: small scripts that change how websites look or work. Each script has `@match` lines that say which sites it runs on. In upstream Violentmonkey you must edit those lines by hand, which is slow on a phone.
 
-| Feature | Where |
+This fork keeps everything Violentmonkey does and adds:
+
+- **Add a site to a script in one tap.** No header editing.
+- **A better popup.** Search your scripts, bigger touch targets, clearer menus.
+- **A better editor.** Find and replace panel, and fixes for copy and paste with Gboard.
+- **A clean white look.** Rounded cards, light and dark mode.
+
+It stays up to date. A daily job merges upstream changes and builds a new release.
+
+---
+
+## What this fork adds
+
+| Area | What you get |
 |---|---|
-| **"+" button** — add a domain to any script | Popup, Dashboard |
-| **Domain chips** — one-tap `domain`, `*.domain` and `domain.*` for the current tab | Popup, Dashboard |
-| **Current tab button** — fills the input with the last popup tab's domain | Dashboard |
-| **Table-view modal** — same add-domain flow when the dashboard is in table view | Dashboard |
-| **Shorthand expansion** — commas and bare domains expanded to full `@match` lines on save | Editor |
-| **Wildcard TLD** — `example.*` accepted without a bad-pattern warning | Matching |
-| **Duplicate check** — an existing pattern is never added twice | Popup, Dashboard |
-| **Toast feedback** — `<pattern> added to <script>`; script row message auto-clears | Popup, Dashboard |
-| **UI redesign** — white theme, rounded cards, indigo accent, larger touch targets, dark mode ([details](#ui-redesign)) | Popup, Dashboard, Settings |
-| **Readable build** — code minification disabled | Build |
-| **Self-updating** — manifest `update_url` points to this repo's `updates.json` | Install |
+| **Add domain** | "+" button on every script, one-tap domain chips, shorthand in `@match`, `example.*` support |
+| **Popup** | Script search with history, find-scripts links, enabled/total badge, command tree with icons, icon menus |
+| **Editor** | Two-row header, find/replace panel, copy/paste/select-all fixes for mobile keyboards |
+| **Look** | White theme, rounded cards, bigger tap targets on touch screens |
+| **Build** | Readable (unminified) code, self-updating install |
 
 ---
 
-## Adding a Domain
+## Add a domain to a script
 
-1. Tap **+** on a script (popup script row, or dashboard script card).
-2. The input is pre-filled with `*.domain` of the current tab. Tap a chip to use another form:
+Tap **+** on a script. It is in the popup script row and on each dashboard script card.
 
-   | Chip | Example | Written as |
-   |---|---|---|
-   | `domain` | `example.com` | `*://example.com/*` |
-   | `*.domain` | `*.example.com` | `*://*.example.com/*` |
-   | `domain.*` | `example.*` | `*://example.*/*` |
+1. A box opens, pre-filled with `*.domain` of the site you are on.
+2. Tap a chip to use another form:
 
-3. Tap **OK**. The line is inserted after the script's last `@match`.
+   | Chip | Example | Saved as | Matches |
+   |---|---|---|---|
+   | `domain` | `example.com` | `*://example.com/*` | That exact host |
+   | `*.domain` | `*.example.com` | `*://*.example.com/*` | The domain and all subdomains |
+   | `domain.*` | `example.*` | `*://example.*/*` | Any ending: `.com`, `.net`, `.co.uk` |
 
-Dashboard extras: **Current tab** re-fills the input from the last tab a popup was opened on. In table view, **+** opens a modal with the same buttons.
+3. Tap **OK**. The new line is added after the script's last `@match`, and a banner confirms it.
 
-If the pattern already exists, a note is shown and nothing is written.
+Details:
+
+- **Duplicates:** if the pattern already exists, you get a note and nothing is written.
+- **Dashboard:** the chips use the last tab you opened the popup on. **Current tab** re-fills the box from that tab.
+- **Table view:** **+** opens a dialog with the same buttons.
+- **Wildcard TLD:** upstream flags `example.*` as a bad pattern. This fork accepts it.
 
 ---
 
-## Shorthand Expansion
+## Type shorthand in `@match`
 
-Type shorthand in the editor. It is expanded when you save, and the editor refreshes to show the result.
+In the editor, write short forms. They are expanded when you save, and the editor refreshes to show the result.
 
 ```js
-// Before saving                 →   After saving
+// You type                           // After saving
 // @match  example.com                // @match  *://*.example.com/*
 // @match  example.com,xyz.*          // @match  *://*.example.com/*
                                       // @match  *://xyz.*/*
@@ -67,54 +79,49 @@ Type shorthand in the editor. It is expanded when you save, and the editor refre
 
 Rules:
 
-- Comma-separated values become one `@match` line each.
-- A bare host with no scheme and no `*` defaults to the wildcard-subdomain form (`y.com` → `*://*.y.com/*`).
-- A host that already contains `*` (`xyz.*`, `*.y.com`) keeps it and is wrapped as `*://host/*`.
-- Missing scheme becomes `*://`. Missing path becomes `/*`.
-- Already-valid patterns are left exactly as written.
-- Only `@match` lines are affected.
+- Commas split one line into several `@match` lines.
+- A bare host (`y.com`) becomes the subdomain form: `*://*.y.com/*`.
+- A host with `*` in it (`xyz.*`, `*.y.com`) keeps it and is wrapped as `*://host/*`.
+- A missing scheme becomes `*://`. A missing path becomes `/*`.
+- Patterns that are already valid are left exactly as written.
+- Only `@match` lines are changed.
 
 ---
 
-## UI Redesign
+## Popup upgrades
 
-Applied by `apply_patches_material.py`. It adds one stylesheet (`material.css`) and imports it after the upstream styles. Original sizes are kept; only shape, color and spacing change.
+- **Search scripts.** Tap the magnifier in the top bar and type. A script is shown if its name contains all your words. Tap **X** to clear the text; tap it again to close search.
+- **Search history.** Recent searches are saved on your device (up to 30). The newest four show first, **Show more** reveals the rest. Remove one entry with its **X**, or use **Clear all**.
+- **Find more scripts.** A card with links to GreasyFork and OpenUserJS for the site you are on.
+- **Group headers.** Headers such as "Matched scripts" are aligned and show an enabled / total badge. The header stays pinned while you scroll.
+- **Script commands as a tree.** Commands that a script adds to the menu are drawn as a tree with connector lines. Each gets an icon picked from its name (settings, debug, donate, update, copy, download and more). The chevron on the right hides the names and leaves a row of icon buttons.
+- **Bigger menus with icons.** The 3-dot menu on a script shows the script's name (first three words) and icon rows. **Remove** is red. The top-bar menu uses the same style.
 
-**Theme**
+---
 
-- Clean white background with an indigo accent (`#6366f1`; `#a5b4fc` in dark mode).
-- Light gray borders and soft shadows instead of heavy outlines.
-- Dark mode follows the system setting with matching tokens.
+## Editor upgrades
 
-**Controls**
+- **Two-row header.** Top row: script name, plus search, copy and paste buttons. Second row: tabs on the left, **Save**, **Save & Close** and **Close** on the right. The long `@require/@resource` tab is now just **Resources**, so **Close** is never pushed off screen.
+- **Find and replace panel.** The search button opens a panel under the header with a match count, previous/next, a clear (X) button in each box, **Replace** and **Replace all**, regex and case toggles, and go-to-line.
+- **Mobile keyboard fixes (Gboard and similar):**
+  - Copy no longer includes line numbers.
+  - Pasting several lines works. Before, it threw a `removeChild` error.
+  - Cut and delete on a selection work.
+  - "Select all" selects the whole script, not only the visible part.
 
-- Inputs, selects and textareas: 10px radius, accent border on focus.
-- Buttons: 12px radius. Ghost buttons: 10px radius with hover and pressed states.
-- Rounded modals, dropdown menus, tooltips, fieldsets and toasts.
+---
 
-**Popup**
+## Look and feel
 
-- Script list shown as bordered, rounded cards with a soft shadow.
-- Expanded group header stays pinned while scrolling.
-- Menu rows and extras menu get rounded corners and hover/pressed feedback.
+- White background with an indigo accent. Dark mode follows the system setting.
+- Soft gray borders and light shadows instead of heavy outlines.
+- Rounded inputs, buttons, menus, dialogs and toasts.
+- **Popup:** scripts are rounded cards.
+- **Dashboard:** one white header, pill-shaped search box, rounded script cards. Table view stays flat.
+- **Settings:** each section is a rounded card with a light indigo title bar.
+- **Touch screens only:** popup script rows are at least 52 px tall, names wrap to two lines, and action buttons are 38 px round targets.
 
-**Dashboard**
-
-- Single white header, pill-shaped search box.
-- Script cards are rounded with a shadow. Disabled and removed scripts get a muted background.
-- Table view stays flat (no radius or shadow).
-
-**Settings**
-
-- Each section is a bordered, rounded card with a tinted indigo title bar.
-- Collapsible sections use the same style.
-
-**Touch devices only**
-
-- Popup script rows are at least 52px tall.
-- Script names wrap to two lines instead of truncating to one.
-- Action buttons are 38px round targets with a divider.
-- Script commands use taller rows.
+Original text sizes are kept.
 
 ---
 
@@ -129,17 +136,30 @@ Applied by `apply_patches_material.py`. It adds one stylesheet (`material.css`) 
 
 ## Installation
 
-### Pre-built
-
 1. Open [**Releases**](../../releases) and pick the latest:
    - `V2.x.y` — stable build
    - `V2.x.y-Beta` — beta build (based on upstream beta)
 2. Download the `.xpi` (or the `-Unsigned.zip`).
 3. Install in Firefox:
-   - **Permanent:** open the `.xpi`. Builds are unsigned, so Firefox needs `xpinstall.signatures.required` set to `false` in `about:config` (Nightly, Developer Edition, ESR).
+   - **Permanent:** open the `.xpi`. Builds are unsigned, so set `xpinstall.signatures.required` to `false` in `about:config` first. This works on Nightly, Developer Edition and ESR.
    - **Temporary:** `about:debugging` → **Load Temporary Add-on** → pick any file inside the zip.
 
-Installed builds check this repo for updates through `update_url`.
+Installed builds check this repo for updates on their own.
+
+---
+
+## How it is built
+
+This is not a full copy of Violentmonkey. The repo is upstream plus four Python scripts. Each script edits the upstream source and adds new files. That keeps upstream merges easy.
+
+| Script | What it adds |
+|---|---|
+| `apply_patches_addmatch.py` | "+" add-domain UI (popup and dashboard), shorthand expansion, `example.*` support, toasts, English strings, unit tests, unminified build, `update_url` |
+| `apply_patches_material.py` | `material.css`: white theme, rounded cards, touch targets |
+| `apply_patches_popup.py` | Popup search and history, find-scripts card, group header, command tree and icons, icon menus |
+| `apply_patches_editor.py` | Two-row editor header, find/replace panel, Gboard copy/paste/select-all fixes, line numbers drawn outside the text |
+
+Each edit looks for an exact piece of upstream code. If that code appears anywhere other than exactly once, the script stops with an error instead of patching the wrong place. When upstream changes, the build fails loudly, so nothing breaks silently.
 
 ### Build from source
 
@@ -147,21 +167,18 @@ Installed builds check this repo for updates through `update_url`.
 git clone https://github.com/BlazeFTL/ViolentMonkey_AddDomain
 cd ViolentMonkey_AddDomain
 pnpm i
-python3 apply_patches_addmatch.py   # add-domain, shorthand, wildcard TLD, toasts
-python3 apply_patches_material.py   # white / compact theme
-pnpm build                          # output → dist/
+
+# run in this order, on a clean upstream tree
+python3 apply_patches_addmatch.py
+python3 apply_patches_material.py
+python3 apply_patches_popup.py
+python3 apply_patches_editor.py
+
+pnpm run ci    # lint + tests
+pnpm build     # output → dist/
 ```
 
-Both patch scripts expect a clean upstream tree. Each anchor must match exactly once, otherwise the script exits with an error. Run the helper tests with `pnpm run ci`.
-
----
-
-## Patch Files
-
-| File | Purpose |
-|---|---|
-| `apply_patches_addmatch.py` | Popup and dashboard add-domain UI, `AddScriptMatch` / `GetTabDomain` / `GetLastPopupDomain` commands, shorthand expansion, wildcard TLD check, toasts, English strings, unit tests, no-minify build, `update_url` injection |
-| `apply_patches_material.py` | Adds `material.css`: white theme, rounded cards, touch tap targets |
+Set `FORK_UPDATE_URL` before `pnpm build` to write an `update_url` into the manifest.
 
 ---
 
@@ -169,17 +186,23 @@ Both patch scripts expect a clean upstream tree. Each anchor must match exactly 
 
 | Workflow | Trigger | Does |
 |---|---|---|
-| `BuildFork.yml` | Manual (`create_release` option) | Apply patches → install → test → build → upload artifact → optional release + `updates.json` |
-| `sync-upstream.yml` | Daily, or manual | Merge upstream `master` (keeps this README on conflict), then trigger `BuildFork.yml` with release |
-| `apply-patch-zip.yml` | Manual | Extract a patch bundle zip over a branch and push it |
-| `ci.yml` | Push / PR to `master` | Upstream test and build |
+| `BuildFork.yml` | Manual (`create_release` option) | Apply the four patches → install → lint and test → build → upload artifact → optional release and `updates.json` |
+| `sync-upstream.yml` | Daily, or manual | Merge upstream `master` (keeps this README on conflict), then start `BuildFork.yml` with a release |
 
 Build details:
 
-- **Version:** `<major>.<minor>.<beta>.<commit count>`, e.g. `2.49.6.1234`.
+- **Version:** `<major>.<minor>.<beta>.<commit count>`, for example `2.50.2.1234`.
 - **Release tag:** `V<package version>` for stable, `V<major.minor.beta>-Beta` for beta.
 - **Assets:** `ViolentMonkey_AddDomain-V<version>.xpi` and `ViolentMonkey_AddDomain-V<…>-Unsigned.zip`.
-- **Updates:** a release run force-pushes `updates.json` (with SHA-256) to the `updates` branch.
+- **Updates:** a release run force-pushes `updates.json` (with SHA-256) to the `updates` branch. Installed builds read it.
+
+---
+
+## Good to know
+
+- Built for Firefox, mainly on Android. Builds are unsigned.
+- New interface text is English only.
+- Search history is stored in the popup's local storage, on your device only.
 
 ---
 
