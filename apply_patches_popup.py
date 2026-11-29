@@ -696,7 +696,13 @@ html:root:root:root:root:root .page-popup .menu-find .find-ico circle {
   stroke-width: 2.4;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-sep {
-  display: none;
+  flex: none;
+  margin: 0 -2px;
+  color: var(--fill-10);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-chip {
   display: inline-flex;
@@ -737,7 +743,7 @@ html:root:root:root:root:root .page-popup .menu-scripts > .menu-group {
   height: 32px;
   min-height: 32px;
   margin: 0 10px;
-  padding: 0 6px;
+  padding: 0 6px 0 15px; /* chevron sits right under the find-card search icon */
   border: 0;
   border-radius: 12px;
   color: var(--fg);
@@ -751,9 +757,9 @@ html:root:root:root:root:root .page-popup .menu-scripts > .menu-group:active {
   background: var(--pm-press);
 }
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group .icon-collapse {
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
   margin: 0 8px 0 0;
   color: var(--pm-muted);
 }
