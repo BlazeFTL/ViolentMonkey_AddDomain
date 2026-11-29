@@ -15,6 +15,41 @@ PATCHES = [
         r"""import './style.css';
 import './material.css';""",
     ),
+    # ---------- dashboard search: X button that clears the text ----------
+    (
+        'src/options/views/tab-installed.vue',
+        r"""                id="installed-search">
+              <Icon name="search" />
+            </label>""",
+        r"""                id="installed-search">
+              <a v-if="state.search.value" class="filter-search-clear" role="button" tabindex="0"
+                 :title="i18n('buttonClear')" @mousedown.prevent @click="clearSearch"
+                 @keydown.enter.prevent="clearSearch">
+                <IconClear/>
+              </a>
+              <Icon v-else name="search" />
+            </label>""",
+    ),
+    (
+        'src/options/views/tab-installed.vue',
+        r"""import IconUserDown from '~icons/tdesign/user-arrow-down';
+""",
+        r"""import IconUserDown from '~icons/tdesign/user-arrow-down';
+import IconClear from '~icons/tabler/x';
+""",
+    ),
+    (
+        'src/options/views/tab-installed.vue',
+        r"""const showRecycle = computed(() => store.route.paths[0] === TAB_RECYCLE);
+""",
+        r"""function clearSearch() {
+  state.search.value = '';
+  refSearch.value?.focus();
+}
+
+const showRecycle = computed(() => store.route.paths[0] === TAB_RECYCLE);
+""",
+    ),
 ]
 
 NEW_FILES = {
@@ -206,9 +241,47 @@ a {
         border-right-color: var(--vm-line);
       }
     }
-    .filter-search input {
-      padding-left: .75rem;
-      border-radius: 20px;
+    /* Fixed-size search box: upstream's field-sizing:content made it shrink while typing. */
+    .filter-search {
+      flex: 0 0 auto;
+      width: 16rem;
+      max-width: 100%;
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        field-sizing: fixed;
+        padding-left: .75rem;
+        padding-right: 2.5rem;
+        border-radius: 20px;
+        &::-webkit-search-cancel-button,
+        &::-webkit-search-decoration {
+          appearance: none;
+          display: none;
+        }
+      }
+      .filter-search-clear {
+        position: absolute;
+        top: 50%;
+        right: .25rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        color: var(--fill-8);
+        cursor: pointer;
+        transform: translateY(-50%);
+        svg {
+          width: 1.1rem;
+          height: 1.1rem;
+        }
+        &:hover,
+        &:focus {
+          background: var(--md-state-press);
+          color: var(--fg);
+        }
+      }
     }
   }
   .scripts .script {
@@ -272,6 +345,12 @@ a {
       }
     }
   }
+}
+
+/* ---------- dashboard search: fill the row in narrow layout ---------- */
+html.narrow:root:root:root .tab.tab-installed .filter-search {
+  flex: 1 1 auto;
+  width: auto;
 }
 
 /* ---------- popup script list: larger tap targets on touch devices only ---------- */

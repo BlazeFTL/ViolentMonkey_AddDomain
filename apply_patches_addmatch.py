@@ -131,7 +131,7 @@ export function showToast(text) {
         'src/background/utils/script.js',
         r"""function checkMetaItemErrors(parts, index, errors) {""",
         r"""/** Standard alignment used by our default script template, e.g. `// @match       `. */
-const MATCH_LINE_RE = /^([^\n]*?\/\/[\x20\t]*@match\b[\x20\t]*)(.+)$/;
+const MATCH_LINE_RE = /^([^\n]*?\/\/[\x20\t]*@match\b[\x20\t]*)(\S.*)$/;
 const MATCH_LINE_PREFIX = '// @match        ';
 
 /**
@@ -207,7 +207,7 @@ export function insertMatchLine(code, pattern) {
   if (!meta || !pattern) return { code, added: false, duplicate: false };
   const body = meta[4];
   const bodyStart = meta.index + meta[1].length;
-  const lineRe = /^[^\n]*?\/\/[\x20\t]*@match\b[\x20\t]*(.+)$/;
+  const lineRe = /^[^\n]*?\/\/[\x20\t]*@match\b[\x20\t]*(\S.*)$/;
   const lines = body.split('\n');
   let lastIdx = -1;
   for (let i = 0; i < lines.length; i++) {
