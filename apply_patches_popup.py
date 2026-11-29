@@ -327,12 +327,6 @@ const extrasTitle = computed(() => {
         r"""    support && [support, i18n('menuFeedback'), IconMessage],
     home && [home, i18n('buttonHome'), IconHome],""",
     ),
-    # ---------- template: colon after group title ----------
-    (
-        'src/popup/views/app.vue',
-        r"""        <div class="flex-auto" v-text="scope.title" :data-totals="scope.totals" />""",
-        r"""        <div class="flex-auto" v-text="`${scope.title}:`" :data-totals="scope.totals" />""",
-    ),
     # ---------- script: always count enabled scripts so the badge reads "enabled / total" ----------
     (
         'src/popup/views/app.vue',
@@ -640,12 +634,12 @@ html:root:root:root:root:root .page-popup .vm-search-empty {
   text-align: center;
 }
 
-/* ---------- find scripts card ---------- */
+/* ---------- find scripts card: flat tinted panel, label on top, two equal source buttons below ---------- */
 html:root:root:root:root:root .page-popup .menu-buttons {
   padding-bottom: 4px;
 }
 html:root:root:root:root:root .page-popup .menu-find-box {
-  padding: 0 10px 6px;
+  padding: 2px 10px 8px;
   border-top: 0;
   background: var(--bg);
 }
@@ -653,137 +647,140 @@ html:root:root:root:root:root .page-popup .menu-find {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px 8px;
-  padding: 5px 8px;
-  border: 1px solid var(--pm-border);
-  border-radius: 14px;
-  background: var(--bg);
-  box-shadow: var(--pm-card-shadow);
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 10px;
+  border: 1px solid var(--pm-line);
+  border-radius: 16px;
+  background: var(--vm-soft-bg, var(--pm-hover));
+  box-shadow: none;
   cursor: default;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-label {
-  display: inline-flex;
-  flex: 0 1 auto;
+  display: flex;
+  flex: 1 0 100%;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 4px 8px;
-  border-radius: 10px;
+  padding: 0 2px;
+  border-radius: 8px;
   color: var(--fg);
-  font-size: 14px;
-  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-label > span {
+  min-width: 0;
+  text-decoration: none;
+}
+html:root:root:root:root:root .page-popup .menu-find .find-label:hover > span,
+html:root:root:root:root:root .page-popup .menu-find .find-label:focus > span {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
-html:root:root:root:root:root .page-popup .menu-find .find-label:hover,
-html:root:root:root:root:root .page-popup .menu-find .find-label:focus {
-  background: var(--pm-hover);
-  color: var(--fg);
-}
 html:root:root:root:root:root .page-popup .menu-find .find-ico {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   margin: 0;
-  color: var(--fg);
+  color: var(--pm-muted);
 }
 html:root:root:root:root:root .page-popup .menu-find .find-ico g,
 html:root:root:root:root:root .page-popup .menu-find .find-ico path,
 html:root:root:root:root:root .page-popup .menu-find .find-ico circle {
-  stroke-width: 2.6;
+  stroke-width: 2.4;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-sep {
-  flex: none;
-  margin: 0 -4px;
-  color: var(--fill-10);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 1;
-  user-select: none;
+  display: none;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-chip {
   display: inline-flex;
-  flex: none;
+  flex: 1 1 0;
   align-items: center;
-  align-self: center;
   justify-content: center;
   box-sizing: border-box;
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--pm-border);
-  border-radius: 999px;
+  min-width: 0;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--pm-line);
+  border-radius: 10px;
+  background: var(--bg);
   color: var(--fg);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-chip:hover,
 html:root:root:root:root:root .page-popup .menu-find .find-chip:focus {
+  border-color: var(--pm-border);
   background: var(--pm-hover);
   color: var(--fg);
 }
+html:root:root:root:root:root .page-popup .menu-find .find-chip:active {
+  background: var(--pm-press);
+}
 
-/* ---------- group header ("Matched scripts") ---------- */
+/* ---------- group header ("Matched scripts"  [9 / 82]) ---------- */
 html:root:root:root:root:root .page-popup .menu-scripts {
   border-top: 0;
 }
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group {
   box-sizing: border-box;
   align-items: center;
-  height: 34px;
-  min-height: 34px;
-  padding: 0 12px 0 25px;
-  margin: 0;
-  line-height: 1;
+  height: 40px;
+  min-height: 40px;
+  margin: 2px 10px;
+  padding: 0 8px 0 6px;
   border: 0;
+  border-radius: 12px;
+  color: var(--fg);
+  line-height: 1;
 }
-html:root:root:root:root:root .page-popup .menu-scripts > .menu-group::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 12px;
-  left: 25px;
-  height: 1px;
-  background: var(--pm-border);
-  pointer-events: none;
+html:root:root:root:root:root .page-popup .menu-scripts > .menu-group:hover,
+html:root:root:root:root:root .page-popup .menu-scripts > .menu-group:focus {
+  background: var(--pm-hover);
+}
+html:root:root:root:root:root .page-popup .menu-scripts > .menu-group:active {
+  background: var(--pm-press);
 }
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group .icon-collapse {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  margin: 0 10px 0 0;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0 8px 0 0;
   color: var(--pm-muted);
 }
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group > .flex-auto {
   align-items: center;
   align-self: center;
   padding: 0;
+  color: var(--fg);
   font-size: 14px;
+  font-weight: 600;
   line-height: 1.2;
 }
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group [data-totals]::after {
   content: attr(data-totals);
   flex: none;
   box-sizing: border-box;
-  min-width: 34px;
+  min-width: 30px;
   margin-left: auto;
   padding: 4px 10px;
+  border: 1px solid var(--vm-head-line, var(--pm-line));
   border-radius: 999px;
-  text-align: center;
-  white-space: nowrap;
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--vm-head-bg, var(--pm-hover));
+  color: var(--vm-head-fg, var(--fg));
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
+  text-align: center;
+  white-space: nowrap;
 }
 html:root:root:root:root:root .page-popup .menu-scripts.expand > .submenu {
   padding: 0 0 6px;
