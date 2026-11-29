@@ -81,7 +81,7 @@ PATCHES = [
           <div
             v-for="(label, navKey) in navItems" :key="navKey"
             class="edit-nav-item" :class="{ active: nav === navKey, 'with-icon': navKey === EXTERNALS }"
-            @click="nav = navKey"
+            @click="nav = navKey; $event.currentTarget.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' })"
           >{{
             label
           }}<template v-if="navKey === EXTERNALS">
@@ -540,7 +540,7 @@ html:root:root:root:root:root .edit .edit-tools {
   flex: none;
   align-items: center;
   gap: 10px;
-  margin: 0 14px 0 0;
+  margin: 0 30px 0 0;
 }
 html:root:root:root:root:root .edit .edit-tools .edit-tool {
   display: flex;
@@ -582,7 +582,7 @@ html:root:root:root:root:root .edit .edit-tabs > .edit-actions > button {
 html:root:root:root:root:root .edit .edit-actions > button {
   height: 36px;
   margin: 0;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 1px solid var(--em-line);
   border-radius: 0;
   background: var(--bg);
@@ -619,14 +619,14 @@ html:root:root:root:root:root .edit .edit-actions > button.has-error {
 html:root:root:root:root:root .edit .edit-tabs {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   padding: 4px 0 10px;
 }
 html:root:root:root:root:root .edit .edit-tabs > nav {
   display: flex;
   flex: 1;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -640,7 +640,7 @@ html:root:root:root:root:root .edit .edit-nav-item {
   align-items: center;
   gap: 4px;
   height: 34px;
-  padding: 0 14px;
+  padding: 0 10px;
   border: 1px solid var(--em-line);
   border-radius: 999px;
   background: var(--bg);

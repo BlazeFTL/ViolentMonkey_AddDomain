@@ -639,7 +639,7 @@ html:root:root:root:root:root .page-popup .menu-buttons {
   padding-bottom: 4px;
 }
 html:root:root:root:root:root .page-popup .menu-find-box {
-  padding: 2px 10px 8px;
+  padding: 2px 10px 4px;
   border-top: 0;
   background: var(--bg);
 }
@@ -647,22 +647,23 @@ html:root:root:root:root:root .page-popup .menu-find {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   box-sizing: border-box;
-  padding: 10px;
+  padding: 6px 6px 6px 12px;
   border: 1px solid var(--pm-line);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--vm-soft-bg, var(--pm-hover));
   box-shadow: none;
   cursor: default;
 }
 html:root:root:root:root:root .page-popup .menu-find .find-label {
   display: flex;
-  flex: 1 0 100%;
+  flex: 100 1 auto;
   align-items: center;
   gap: 8px;
   min-width: 0;
   padding: 0 2px;
+  white-space: nowrap;
   border-radius: 8px;
   color: var(--fg);
   font-size: 13px;
@@ -699,15 +700,15 @@ html:root:root:root:root:root .page-popup .menu-find .find-sep {
 }
 html:root:root:root:root:root .page-popup .menu-find .find-chip {
   display: inline-flex;
-  flex: 1 1 0;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
   min-width: 0;
-  height: 34px;
-  padding: 0 12px;
+  height: 30px;
+  padding: 0 14px;
   border: 1px solid var(--pm-line);
-  border-radius: 10px;
+  border-radius: 9px;
   background: var(--bg);
   color: var(--fg);
   font-size: 13px;
@@ -733,10 +734,10 @@ html:root:root:root:root:root .page-popup .menu-scripts {
 html:root:root:root:root:root .page-popup .menu-scripts > .menu-group {
   box-sizing: border-box;
   align-items: center;
-  height: 40px;
-  min-height: 40px;
-  margin: 2px 10px;
-  padding: 0 8px 0 6px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0 10px;
+  padding: 0 6px;
   border: 0;
   border-radius: 12px;
   color: var(--fg);
@@ -771,7 +772,7 @@ html:root:root:root:root:root .page-popup .menu-scripts > .menu-group [data-tota
   box-sizing: border-box;
   min-width: 30px;
   margin-left: auto;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border: 1px solid var(--vm-head-line, var(--pm-line));
   border-radius: 999px;
   background: var(--vm-head-bg, var(--pm-hover));
