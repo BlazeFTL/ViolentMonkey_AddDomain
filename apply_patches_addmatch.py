@@ -116,16 +116,16 @@ export function showToast(text) {
     ),
     (
         'src/common/ui/message.vue',
-        r"""    const onButtonClick = onClick => {
-      if (onClick) {
-        if (onClick(props.message.input) !== false) dismiss();
-      }
-    };""",
-        r"""    const onButtonClick = async onClick => {
-      if (onClick) {
-        if ((await onClick(props.message.input)) !== false) dismiss();
-      }
-    };""",
+        r"""const onButtonClick = onClick => {
+  if (onClick) {
+    if (onClick(props.message.input) !== false) dismiss();
+  }
+};""",
+        r"""const onButtonClick = async onClick => {
+  if (onClick) {
+    if ((await onClick(props.message.input)) !== false) dismiss();
+  }
+};""",
     ),
     (
         'src/background/utils/script.js',
