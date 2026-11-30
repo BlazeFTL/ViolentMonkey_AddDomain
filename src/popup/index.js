@@ -1,4 +1,5 @@
 import { getScriptName, i18n, sendCmdDirectly } from '@/common';
+import browser from '@/common/browser';
 import handlers from '@/common/handlers';
 import { loadCommandIcon, loadScriptIcon } from '@/common/load-script-icon';
 import { render } from '@/common/ui';
@@ -159,7 +160,7 @@ async function initialize() {
     reason = 'scripts-skipped';
   } else if (reason === IS_APPLIED) {
     reason = 'scripts-disabled';
-  } else { // blacklisted
+  } else { // custom reason
     data[reason] = reason2;
   }
   Object.assign(store, data, {
