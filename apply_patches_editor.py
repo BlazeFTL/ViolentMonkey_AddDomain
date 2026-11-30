@@ -7,7 +7,8 @@ Editor redesign for the Violentmonkey fork. Run after the other patches, from th
 
 Adds: two-row header (title + search/copy/paste on top, tab chips + Save/Close below), search toggle that opens
 the find/replace panel under the header (match count, clear buttons), and Gboard fixes
-(copy without line numbers, multi-line paste, delete selection, select all).
+(copy without line numbers, multi-line paste, delete / replace selection, select all), plus no sideways scroll
+when the Code tab gets focus.
 """
 import sys
 from pathlib import Path
@@ -297,8 +298,23 @@ function toggleSearch() {
 /** Makes CodeMirror read the browser's current selection right now instead of on its next poll */
 function syncDomSelection() {
   try {
-    cm.display.input.pollSelection?.();
+    const { input } = cm.display;
+    if (input.gracePeriod) input.gracePeriod = false;
+    input.pollSelection?.();
   } catch {/**/}
+}
+/**
+ * An IME that replaces a selection (Gboard "Paste" over selected text) makes the browser delete the
+ * selected DOM itself before inserting. Across several lines that wrecks CodeMirror's line nodes:
+ * the selected text vanishes and the new text never arrives. So a multi-line selection is removed
+ * through CodeMirror when the composition starts, leaving the browser a plain caret to insert at.
+ */
+function onCompositionStart() {
+  if (!cm || cm.isReadOnly()) return;
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || !/[\r\n]/.test(`${sel}`)) return;
+  syncDomSelection();
+  if (cm.somethingSelected()) cm.replaceSelection('', null, '+delete');
 }
 /**
  * Mobile keyboards (Gboard) bypass CodeMirror's key handling and edit the contenteditable DOM
@@ -311,9 +327,12 @@ function onBeforeInput(e) {
   if (!cm || !type || e.isComposing || cm.isReadOnly()) return;
   const isDelete = type.startsWith('delete');
   const isPaste = /^insertFrom(Paste|Drop|Yank)/.test(type);
-  const isMultiLine = /^insert(Replacement)?Text$/.test(type) && /[\r\n]/.test(e.data || '');
-  if (!isDelete && !isPaste && !isMultiLine) return; // regular typing is handled by CodeMirror
+  const isText = /^insert(Replacement)?Text$/.test(type) && !!e.data;
+  if (!isDelete && !isPaste && !isText) return;
   syncDomSelection();
+  const isMultiLine = isText && /[\r\n]/.test(e.data);
+  // regular typing is handled by CodeMirror, but not when it replaces a selection
+  if (isText && !isMultiLine && !cm.somethingSelected()) return;
   if (isDelete) {
     if (!cm.somethingSelected()) return;
     e.preventDefault();
@@ -323,10 +342,10 @@ function onBeforeInput(e) {
     cm.replaceSelection('', null, '+delete');
     return;
   }
-  const text = isMultiLine ? e.data : e.dataTransfer?.getData('text/plain') || e.data;
+  const text = isText ? e.data : e.dataTransfer?.getData('text/plain') || e.data;
   e.preventDefault();
   if (text) {
-    cm.replaceSelection(text, 'end', 'paste');
+    cm.replaceSelection(text, 'end', isText ? '+input' : 'paste');
   } else {
     navigator.clipboard?.readText().then(str => {
       if (str) cm.replaceSelection(str, 'end', 'paste');
@@ -365,6 +384,7 @@ function getRealContent(text) {
 """,
         r"""  cmWrapper::addEventListener('copy', onCopy);
   cmWrapper.addEventListener('beforeinput', onBeforeInput, true);
+  cmWrapper.addEventListener('compositionstart', onCompositionStart, true);
   document.addEventListener('selectionchange', onSelectionChange);
 """,
     ),
@@ -437,6 +457,45 @@ import { GUTTER_NAME, installGutter } from './code-gutter';
         'src/options/views/edit/index.vue',
         r"""    ...(req || res) && { [EXTERNALS]: [req, res]::trueJoin('/') },""",
         r"""    ...(req || res) && { [EXTERNALS]: i18n('editNavResources') },""",
+    ),
+    (
+        'src/options/views/edit/index.vue',
+        r"""watch(nav, async val => {
+  await nextTick();
+  if (val === 'code') CM.focus();
+  else focusMe($tabBody.value.$el);
+}, { immediate: true });
+""",
+        r"""/**
+ * Focusing the editor makes the mobile browser centre the whole editable element on screen.
+ * That element is as wide as the longest line, so the editor opened scrolled sideways.
+ * Undo such moves until the user touches or types.
+ */
+function focusCode() {
+  const scroller = CM.getScrollerElement();
+  const { scrollLeft: x, scrollTop: y } = scroller;
+  const events = ['touchstart', 'mousedown', 'wheel', 'keydown'];
+  let timer;
+  const restore = () => {
+    if (scroller.scrollLeft !== x || scroller.scrollTop !== y) CM.scrollTo(x, y);
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    scroller.removeEventListener('scroll', restore);
+    events.forEach(name => scroller.removeEventListener(name, stop, true));
+  };
+  timer = setTimeout(stop, 1500);
+  scroller.addEventListener('scroll', restore);
+  events.forEach(name => scroller.addEventListener(name, stop, true));
+  CM.focus();
+  restore();
+}
+watch(nav, async val => {
+  await nextTick();
+  if (val === 'code') focusCode();
+  else focusMe($tabBody.value.$el);
+}, { immediate: true });
+""",
     ),
     (
         '_locales/en/messages.yml',
@@ -539,8 +598,8 @@ html:root:root:root:root:root .edit .edit-tools {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
-  margin: 0 30px 0 0;
+  gap: 16px;
+  margin: 0 44px 0 0;
 }
 html:root:root:root:root:root .edit .edit-tools .edit-tool {
   display: flex;
