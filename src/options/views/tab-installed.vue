@@ -1,7 +1,6 @@
 <template>
   <div class="tab-installed" ref="scroller">
-    <div v-if="store.canRenderScripts"
-         v-show="!store.title /* edit::onActivated + onDeactivated */">
+    <template v-if="store.canRenderScripts">
       <header class="flex">
         <div v-if="!showRecycle">
           <div class="btn-group">
@@ -136,7 +135,10 @@
       <div class="scripts"
         v-focus="!state.script"
         ref="refList"
-        :style="`--num-columns:${state.numColumns}`"
+        :style="{
+          '--num-columns': state.numColumns,
+          '--num-icons': 6.5 + store[INCOGNITO] - filters.viewTable,
+        }"
         :data-columns="state.numColumns"
         :data-show-order="filters.showOrder || null"
         :data-table="filters.viewTable || null">
@@ -164,7 +166,7 @@
           }"
         />
       </div>
-    </div>
+    </template>
     <teleport to="body">
       <!-- KeepAlive must be a direct parent of the component, not of teleport -->
       <KeepAlive :key="store.route.hash" :max="5">
@@ -192,10 +194,10 @@ import {
 import handlers from '@/common/handlers';
 import options from '@/common/options';
 import hookSetting from '@/common/hook-setting';
-import { forEachKey } from '@/common/object';
 import { setRoute, lastRoute } from '@/common/router';
 import { keyboardService, handleTabNavigation, kbdTypable, kbdNavigatable } from '@/common/keyboard';
 import { loadData } from '@/options';
+import { defaultsFilters } from '@/common/options-defaults';
 import { EXTERNAL_LINK_PROPS, getActiveElement, isTouch, showConfirmation, showMessage, vFocus } from '@/common/ui';
 import Icon from '@/common/ui/icon';
 import IconAlpha from '~icons/mdi/sort-alphabetical-ascending';
@@ -244,22 +246,7 @@ const sortModes = getSortModes({
   [kSortVisit]: [IconCalendar, IconCalendarDown],
   [kSortSize]: [IconSmallBig, IconBigSmall],
 });
-const filters = reactive({
-  /** @type {Boolean} */ showEnabledFirst: null,
-  /** @type {Boolean} */ showOrder: null,
-  /** @type {Boolean} */ showVisit: null,
-  /** @type {Boolean} */ viewSingleColumn: null,
-  /** @type {Boolean} */ viewTable: null,
-  sort: '',
-});
-filters::forEachKey(key => {
-  hookSetting(`filters.${key}`, (val) => {
-    filters[key] = key === 'sort' && !sortModes[val]
-      ? Object.keys(sortModes)[0]
-      : val;
-  });
-});
-
+const filters = reactive(defaultsFilters);
 const conditionAll = 'tabScripts';
 const conditionSearch = `${conditionAll} && ${kbdTypable}`;
 const conditionNotSearch = `${conditionAll} && !${kbdTypable}`;
@@ -529,9 +516,8 @@ async function onHashChange() {
   // First time showing the list we need to tell v-if to keep it forever
   if (!store.canRenderScripts) {
     store.canRenderScripts = true;
-    loadData();
+    await loadData();
   }
-  renderScripts();
   if (state.script) {
     state.script = null;
     nextTick(() => { // scroll position has to be restored explicitly in Chrome and Firefox Android
@@ -539,13 +525,14 @@ async function onHashChange() {
       scrollElem2[kScrollTop] = scrollTop2;
     });
   }
+  renderScripts();
 }
 async function renderScripts() {
   if (!store.canRenderScripts
   || state.batchRender.limit === RENDER_ALL
   /* Skip rendering as the editor is being closed right now and we only have 1 script,
      we'll render in the next call after all scripts data is requested. */
-  || store.title) return;
+  || state.script) return;
   const scripts = sortedScripts.value;
   const { length } = scripts;
   let limit = 9;
@@ -895,6 +882,13 @@ Object.assign(handlers, {
 });
 
 onMounted(() => {
+  for (const key in filters) {
+    disposables.push(hookSetting(`filters.${key}`, (val) => {
+      filters[key] = key === 'sort' && !sortModes[val]
+        ? Object.keys(sortModes)[0]
+        : val;
+    }));
+  }
   // Ensure the correct UI is shown when mounted:
   // * on subsequent navigation via history back/forward;
   // * on first initialization in some weird case the scripts got loaded early.
@@ -1012,9 +1006,14 @@ $minSearchWidth: 5em;
       .hidden-sm {
         display: none;
       }
-      > :last-child,
+      > :last-child {
+        flex-basis: auto;
+      }
       .filter-search {
         flex: 1;
+        input {
+          flex: 1 1;
+        }
       }
     }
   }
