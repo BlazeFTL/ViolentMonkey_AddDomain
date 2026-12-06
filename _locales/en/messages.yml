@@ -62,6 +62,9 @@ buttonEdit:
 buttonEditClickHint:
   description: Tooltip for the Edit button in popup.
   message: You can also Right-click, Ctrl-click, Wheel-click on the script name.
+buttonEditClickHintTouch:
+  description: Tooltip for the Edit button in popup on a touch device.
+  message: You can also long-touch the script name.
 buttonEmptyRecycleBin:
   description: Button to empty the recycle bin.
   message: Empty recycle bin now!
@@ -97,6 +100,9 @@ buttonNewFromFile:
 buttonOK:
   description: OK button on dialog.
   message: OK
+buttonOpenExtensionDetails:
+  description: Button in the dashboard banner that opens the extension details page in chrome://extensions.
+  message: Open extension details
 buttonRecycleBin:
   description: Button to list scripts in recycle bin.
   message: Recycle Bin
@@ -121,6 +127,9 @@ buttonResetSettings:
 buttonRestore:
   description: Button to restore a removed script.
   message: Restore
+buttonRetry:
+  description: Button to try a failed action again.
+  message: Retry
 buttonSave:
   description: Button to save modifications of a script.
   message: Save
@@ -395,6 +404,9 @@ hintRecycleBin:
 hintUseDownloadURL:
   description: Shown as a place holder for @updateURL when it is not assigned
   message: Use @downloadURL
+hintUserScriptsBanner:
+  description: Title of the dashboard banner shown when the browser blocks userscripts.
+  message: Your userscripts are not running
 hintVacuum:
   description: Hint for vacuuming data.
   message: Discard the redundancy and try to reload the missing resources in cache.
@@ -675,6 +687,9 @@ labelMcpPending:
 labelMcpTabs:
   description: Column header of the tab title in the MCP tab list.
   message: Tabs
+labelMcpUnreachable:
+  description: Shown when Violentmonkey stopped retrying to reach the MCP server. $1 is the port number.
+  message: 'MCP server on port $1: not reachable'
 labelName:
   description: Label of script name.
   message: 'Name:'
@@ -1182,6 +1197,9 @@ popupSettings:
 popupSettingsHint:
   description: Hint for the config button in the popup
   message: 'Right-click: popup settings'
+popupSettingsHintTouch:
+  description: Hint for the config button in the popup on a touch device
+  message: 'Long-touch: popup settings'
 readonly:
   description: Text in the editor's header for non-editable scripts.
   message: Read-only
@@ -1251,12 +1269,18 @@ sortOrder:
 stopTracking:
   description: Button in a script installation dialog when actually tracking local file.
   message: Stop tracking
+titleAllSites:
+  description: Tooltip of the "All sites" badge.
+  message: Runs on every website. Limit its sites in the script settings if you do not need it everywhere.
 titleBadgeColor:
   description: Tooltip for option to set badge color.
   message: Normal badge color
 titleBadgeColorBlocked:
   description: Tooltip for option to set badge color of non-injectable tabs.
   message: Badge color when the site is non-injectable (blacklisted or unsupported)
+titleLargeScript:
+  description: Tooltip of the size of a large script. $1 is the size, e.g. 3.5 MB.
+  message: Large script ($1). The browser loads it on every page where it runs.
 titleSearchHint:
   description: Hover title for search icon in dashboard.
   message: |-

@@ -46,8 +46,8 @@ html:not(.narrow) {
   aside {
     position: fixed;
     left: 0;
-    width: 14rem;
-    bottom: 0;
+    width: $asideWidth;
+    bottom: var(--banner-h, 0);
     flex-flow: column;
     padding: 1rem;
     border-width: 0 1px 0 0;
@@ -55,10 +55,8 @@ html:not(.narrow) {
       flex-flow: column;
       align-items: flex-end;
     }
-    header:first-child { /* when no error */
-      padding-top: 4rem;
-    }
     header {
+      padding-top: 4rem;
       padding-bottom: .75em;
       border-bottom: 1px solid var(--fill-3);
       margin-bottom: 1.5em;
@@ -66,9 +64,6 @@ html:not(.narrow) {
     img {
       width: 5rem;
       height: 5rem;
-      a + header & {
-        filter: invert(1);
-      }
     }
     [data-num-scripts="0"]::before {
       visibility: hidden;
@@ -85,6 +80,19 @@ html:not(.narrow) {
     &:last-child {
       font-size: .8em;
     }
+  }
+}
+.setup-banner {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001; /* above the aside */
+  padding: .5rem 1rem;
+  color: #fff;
+  background: #e70000;
+  @media (prefers-color-scheme: dark) {
+    background: darkred;
   }
 }
 .text-red {
@@ -126,8 +134,8 @@ textarea:not([rows="1"]):not(.h100) {
 }
 .tab {
   position: relative;
-  margin-left: 14rem;
-  padding: $tabPadTopY $tabPadX 0;
+  margin-left: $asideWidth;
+  padding: $tabPadTopY $tabPadX var(--banner-h, 0);
   // overflow-y: auto;
   background: var(--bg);
 }
