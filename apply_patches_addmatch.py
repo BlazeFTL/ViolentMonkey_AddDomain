@@ -377,9 +377,7 @@ export async function initPopup() {
     ),
     (
         'src/popup/views/app.vue',
-        r"""            <div class="submenu-button" :tabIndex @click="onEditScript(item)"
-                 :title="i18n('buttonEditClickHint')">
-              <icon name="code"></icon>
+        r"""              <icon name="code"></icon>
             </div>
             <div
               class="submenu-button"
@@ -389,9 +387,7 @@ export async function initPopup() {
               <icon name="more"/>
             </div>
           </div>""",
-        r"""            <div class="submenu-button" :tabIndex @click="onEditScript(item)"
-                 :title="i18n('buttonEditClickHint')">
-              <icon name="code"></icon>
+        r"""              <icon name="code"></icon>
             </div>
             <div class="submenu-button" :tabIndex @click="onAddMatch(item, $event)"
                  :title="i18n('menuAddMatch')">
