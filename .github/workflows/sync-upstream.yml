@@ -43,9 +43,21 @@ jobs:
             exit 0
           fi
 
-          if ! git merge --no-ff --no-commit upstream/master; then
-            git checkout --ours -- README.md
-            git add README.md
+          MERGE_OK=true
+          git merge --no-ff --no-commit upstream/master || MERGE_OK=false
+
+          git ls-files .github/workflows | sort -u | while read -r f; do
+            case "$f" in
+              .github/workflows/BuildFork.yml|.github/workflows/sync-upstream.yml) ;;
+              *) git rm -q -f -- "$f" ;;
+            esac
+          done
+
+          if [ "$MERGE_OK" = false ]; then
+            if git ls-files -u -- README.md | grep -q .; then
+              git checkout --ours -- README.md
+              git add README.md
+            fi
             LEFT=$(git diff --name-only --diff-filter=U)
             if [ -n "$LEFT" ]; then
               echo "::error::Unresolved conflicts besides README.md:"

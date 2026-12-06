@@ -621,9 +621,9 @@ const focusedItem = ref();""",
     ),
     (
         'src/options/views/script-item.vue',
-        r"""const onToggle = () => emitScript('toggle');
+        r"""const onToggle = () => emitScript(TOGGLE);
 const onUpdate = async evt => {""",
-        r"""const onToggle = () => emitScript('toggle');
+        r"""const onToggle = () => emitScript(TOGGLE);
 const addMatchOpen = ref(false);
 const matchInput = ref('');
 const matchNote = ref('');
@@ -937,8 +937,8 @@ const msgTimers = new Map(); // per-script-id timer to auto-clear a transient sc
     ),
     (
         'src/popup/views/app.vue',
-        r"""import { EXTERNAL_LINK_PROPS, getActiveElement } from '@/common/ui';""",
-        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, showToast } from '@/common/ui';""",
+        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, isTouch } from '@/common/ui';""",
+        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, isTouch, showToast } from '@/common/ui';""",
     ),
     (
         'src/popup/views/app.vue',
