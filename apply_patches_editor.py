@@ -246,6 +246,7 @@ const stripColon = str => str.replace(/\s*[:\uFF1A]\s*$/, '');
 const phFind = stripColon(i18n('labelSearch'));
 const phReplace = stripColon(i18n('labelReplace'));
 let selectAllTimer;
+let deleteTimer = 0;
 """,
     ),
     (
@@ -303,16 +304,27 @@ function syncDomSelection() {
     input.pollSelection?.();
   } catch {/**/}
 }
+/** Runs a selection delete that onBeforeInput postponed */
+function flushDelete() {
+  clearTimeout(deleteTimer);
+  deleteTimer = 0;
+  if (cm && !cm.isReadOnly() && cm.somethingSelected()) cm.replaceSelection('', null, '+delete');
+}
 /**
  * An IME that replaces a selection (Gboard "Paste" over selected text) makes the browser delete the
- * selected DOM itself before inserting. Across several lines that wrecks CodeMirror's line nodes:
- * the selected text vanishes and the new text never arrives. So a multi-line selection is removed
+ * selected DOM itself before inserting. That wrecks CodeMirror's line nodes: the selected text
+ * vanishes and the new text never arrives. So a selection of more than one word is removed
  * through CodeMirror when the composition starts, leaving the browser a plain caret to insert at.
+ * A single word is left alone: tapping a word makes the keyboard re-compose it in place.
  */
 function onCompositionStart() {
   if (!cm || cm.isReadOnly()) return;
+  if (deleteTimer) {
+    flushDelete();
+    return;
+  }
   const sel = getSelection();
-  if (!sel || sel.isCollapsed || !/[\r\n]/.test(`${sel}`)) return;
+  if (!sel || sel.isCollapsed || !/\s/.test(`${sel}`)) return;
   syncDomSelection();
   if (cm.somethingSelected()) cm.replaceSelection('', null, '+delete');
 }
@@ -338,12 +350,20 @@ function onBeforeInput(e) {
     e.preventDefault();
     if (type === 'deleteByCut') {
       navigator.clipboard?.writeText(getRealContent(cm.getSelection())).catch(() => {});
+      cm.replaceSelection('', null, '+delete');
+      return;
     }
-    cm.replaceSelection('', null, '+delete');
+    // A keyboard that replaces a selection (Gboard "Paste") sends the delete first and the text
+    // right after it. Deleting at once makes the browser lose that text, so wait for it and
+    // replace the selection in one edit. With no text coming, the delete runs after a short delay.
+    clearTimeout(deleteTimer);
+    deleteTimer = setTimeout(flushDelete, 80);
     return;
   }
   const text = isText ? e.data : e.dataTransfer?.getData('text/plain') || e.data;
   e.preventDefault();
+  clearTimeout(deleteTimer);
+  deleteTimer = 0;
   if (text) {
     cm.replaceSelection(text, 'end', isText ? '+input' : 'paste');
   } else {
@@ -396,6 +416,7 @@ function getRealContent(text) {
         r"""onBeforeUnmount(() => {
   onActive(false);
   clearTimeout(selectAllTimer);
+  clearTimeout(deleteTimer);
   document.removeEventListener('selectionchange', onSelectionChange);
   disposeGutter?.();
 });""",

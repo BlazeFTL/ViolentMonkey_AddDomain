@@ -241,15 +241,9 @@ a {
         border-right-color: var(--vm-line);
       }
     }
-    /* Fixed-size search box: upstream's field-sizing:content made it shrink while typing. */
+    /* Search box: size and layout stay upstream's; only room for the clear (X) button. */
     .filter-search {
-      flex: 0 0 auto;
-      width: 16rem;
-      max-width: 100%;
       input {
-        box-sizing: border-box;
-        width: 100%;
-        field-sizing: fixed;
         padding-left: .75rem;
         padding-right: 2.5rem;
         border-radius: 20px;
@@ -345,12 +339,6 @@ a {
       }
     }
   }
-}
-
-/* ---------- dashboard search: fill the row in narrow layout ---------- */
-html.narrow:root:root:root .tab.tab-installed .filter-search {
-  flex: 1 1 auto;
-  width: auto;
 }
 
 /* ---------- popup script list: larger tap targets on touch devices only ---------- */
