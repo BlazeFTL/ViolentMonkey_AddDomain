@@ -71,15 +71,20 @@ menuSearchShowMore:
     # ---------- template: search panel + find card ----------
     (
         'src/popup/views/app.vue',
-        r"""    <div class="menu" v-if="store.injectable" v-show="store.domain">
-      <div class="menu-item menu-area menu-find">
-        <template v-for="(url, text, i) in findUrls" :key="url">
-          <a target="_blank" :class="{ ellipsis: !i, 'mr-1': !i, 'ml-1': i }"
-             :href="url" :data-message="url.split('://')[1]" :tabIndex>
-            <icon name="search" v-if="!i"/>{{text}}
-          </a>
-          <template v-if="!i">/</template>
-        </template>
+        r"""    <div v-if="store.injectable && findUrls.size"
+         class="menu menu-find flex flex-col"
+         :class="{ expand: activeMenu === 'find' }">
+      <div class="menu-item menu-area" :tabIndex @click="toggleMenu('find')">
+        <icon name="search"/>{{i18n('menuFindScripts')}}
+      </div>
+      <div class="submenu" :style="{ 'flex-basis': menuExpanded?.find }">
+        <a v-for="[url, { icon, text }] in findUrls" :key="url"
+           class="menu-area menu-item"
+           target="_blank"
+           :href="url"
+           :tabIndex>
+          <img :src="icon">{{ text }}
+        </a>
       </div>
     </div>
 """,
@@ -123,16 +128,16 @@ menuSearchShowMore:
         </a>
       </div>
     </div>
-    <div class="menu menu-find-box" v-if="store.injectable" v-show="store.domain">
+    <div class="menu menu-find-box" v-if="store.injectable && findUrls.size">
       <div class="menu-find">
-        <a class="find-label" target="_blank" :href="findUrls.GreasyFork"
-           :data-message="findUrls.GreasyFork.split('://')[1]" :tabIndex>
+        <a class="find-label" target="_blank" :href="findFirst"
+           :data-message="findFirst.split('://')[1]" :tabIndex>
           <IconSearch class="find-ico"/><span v-text="i18n('menuFindScripts')"/>
         </a>
-        <template v-for="(url, text, i) in findUrls" :key="url">
+        <template v-for="([url, { text }], i) in findUrls" :key="url">
           <span v-if="i" class="find-sep">/</span>
           <a target="_blank" class="find-chip"
-             :href="url" :data-message="url.split('://')[1]" :tabIndex v-text="text"/>
+             :href="url" :data-message="text" :tabIndex v-text="findLabel(url)"/>
         </template>
       </div>
     </div>
@@ -265,6 +270,11 @@ import IconX from '~icons/tabler/x';
 const HISTORY_KEY = 'vmPopupSearchHistory';
 const HISTORY_COLLAPSED = 4;
 const HISTORY_MAX = 30;
+const FIND_LABELS = {
+  'greasyfork.org': 'GreasyFork',
+  'sleazyfork.org': 'SleazyFork',
+  'openuserjs.org': 'OpenUserJS',
+};
 /** First match wins. Command names are free text written by script authors. */
 const CMD_ICONS = [
   [/hot\s?-?key|shortcut|keybind|keyboard/i, IconKeyboard],
@@ -292,6 +302,7 @@ const CMD_ICONS = [
 """,
         r"""const tabIndex = computed(() => extras.value ? -1 : 0);
 const $searchInput = ref();
+const findFirst = computed(() => findUrls.value.keys().next().value);
 const searchOpen = ref(false);
 const searchQuery = ref('');
 const searchHistory = ref(loadHistory());
@@ -307,17 +318,6 @@ const extrasTitle = computed(() => {
   return words.slice(0, 3).join(' ') + (words.length > 3 ? '\u2026' : '');
 });
 """,
-    ),
-    # ---------- script: find chips are short labels now ----------
-    (
-        'src/popup/views/app.vue',
-        r"""    [`${i18n('menuFindScripts')} (GF)`]: `https://greasyfork.org/scripts/by-site/${query}`,""",
-        r"""    GreasyFork: `https://greasyfork.org/scripts/by-site/${query}`,""",
-    ),
-    (
-        'src/popup/views/app.vue',
-        r"""    OUJS: `https://openuserjs.org/?q=${query}`,""",
-        r"""    OpenUserJS: `https://openuserjs.org/?q=${query}`,""",
     ),
     # ---------- script: link icons ----------
     (
@@ -365,7 +365,11 @@ const extrasTitle = computed(() => {
     (
         'src/popup/views/app.vue',
         r"""function toggleMenu(name) {""",
-        r"""function cmdIcon(text) {
+        r"""function findLabel(url) {
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  return FIND_LABELS[host] || host;
+}
+function cmdIcon(text) {
   const str = `${text || ''}`;
   for (const [re, icon] of CMD_ICONS) if (re.test(str)) return icon;
   return IconPlay;
