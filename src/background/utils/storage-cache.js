@@ -1,8 +1,9 @@
-import { ensureArray, ignoreChromeErrors, isEmpty, keepAlive } from '@/common';
+import { ignoreChromeErrors, isEmpty, keepAlive } from '@/common';
 import browser from '@/common/browser';
 import initCache from '@/common/cache';
 import { INFERRED, WATCH_STORAGE } from '@/common/consts';
 import { deepCopy, deepCopyDiff, deepSize, forEachEntry } from '@/common/object';
+import { ensureArray } from '@/common/util';
 import { S_MSG_IN, S_MSG_OUT } from './broadcast';
 import { dbKeys, initializeDatabase, sizesPrefixRe } from './db';
 import { incognitoAllowed, init } from './init';
@@ -49,8 +50,7 @@ export const cachedStorageApi = storage.api = {
 
   async get(keys) {
     const res = {};
-    const start = performance.now();
-    cache.batch(true);
+    const start = cache.batch(true);
     keys = keys?.filter(key => {
       const cached = cache.get(key);
       const ok = cached !== undefined;
@@ -61,16 +61,24 @@ export const cachedStorageApi = storage.api = {
       let lifetime, id;
       if (!keys) lifetime = TTL_SKIM; // DANGER! Must be `undefined` otherwise.
       const data = await api.get(keys);
-      // Anything cached while we were reading is newer than `data`: set() and onChanged put it
-      const newer = cache.getNewer(keys || Object.keys(data), start);
-      Object.assign(data, newer); // also covers the keys that are not on the disk yet
-      data::forEachEntry(([key, val]) => {
-        if (hasOwnProperty(newer, key)) {
-          res[key] = deepCopy(val);
-          return;
+      for (const key of keys || Object.keys(data)) {
+        // Using the newer data cached by set() and onChanged while we were reading.
+        // This also includes the keys that are not on the disk yet.
+        let val = cache._data.get(key);
+        if (val && val.time >= start) {
+          res[key] = deepCopy(val.value);
+          continue;
         }
         // Skipping the stale `val` of a key that was removed during the read
-        if (dbKeys.get(key) === 0) return;
+        if (dbKeys.get(key) === 0) {
+          continue;
+        }
+        // Remembering a non-existent key to avoid reading it later
+        if (keys && !hasOwnProperty(data, key)) {
+          dbKeys.set(key, 0);
+          continue;
+        }
+        val = data[key];
         res[key] = val;
         dbKeys.set(key, 1);
         cache.put(key, deepCopy(val), lifetime);
@@ -79,8 +87,7 @@ export const cachedStorageApi = storage.api = {
         } else if (key.startsWith(S_MOD_PRE) && (id = +key.slice(S_MOD_PRE.length))) {
           scriptSiteVisited[id] = val;
         }
-      });
-      keys?.forEach(key => !hasOwnProperty(res, key) && dbKeys.set(key, 0));
+      }
     }
     cache.batch(false);
     return res;

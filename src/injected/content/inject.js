@@ -2,7 +2,7 @@ import { bindEvents, CONSOLE_METHODS, fireBridgeEvent, META_STR } from '../util'
 import * as bridge from './bridge';
 import { Run } from './cmd-run';
 import { elemByTag, makeElem, nextTask, onElement, sendCmd } from './util';
-import { isLogCapture } from './logs';
+import { enabled as logCapture } from './logs';
 
 const kWrappedJSObject = 'wrappedJSObject';
 let tardyQueue;
@@ -117,11 +117,12 @@ export function injectPageSandbox(data) {
     if (!ok) {
       // first dispatch from page may come before the browser enforced CSP
       ok = true;
-      bridge.setPost(bindEvents(contentId, webId, bridge.onHandle, true));
       fireBridgeEvent(handshakeId + HANDSHAKE_ACK, [webId, contentId]);
     } else {
       // second dispatch arguably confirms the page keeps running our code
       pageInjectable = true;
+      /*@__INLINE__*/
+      bridge.setPost(bindEvents(contentId, webId, bridge.onHandle, true));
     }
   }
 }
@@ -336,7 +337,11 @@ function injectAll(runAt) {
     const lists = inPage ? pageLists : contLists;
     const items = lists?.[runAt];
     if (items) {
-      bridge.post('ScriptData', { items, info: injectedInfo[realm], logCapture: isLogCapture() }, realm);
+      bridge.post('ScriptData', {
+        items,
+        info: injectedInfo[realm],
+        [kLogCapture]: logCapture,
+      }, realm);
       injectedInfo[realm] = false; // must be a sendable value to have own prop in the receiver
       injectedRealms[realm] = true;
       for (const { id, meta: { grant } } of items) {
