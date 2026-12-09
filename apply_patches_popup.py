@@ -71,22 +71,26 @@ menuSearchShowMore:
     # ---------- template: search panel + find card ----------
     (
         'src/popup/views/app.vue',
-        r"""    <div v-if="store.injectable && findUrls.size"
+        r"""    <div v-if="store.injectable && findUrls"
          class="menu menu-find flex flex-col"
-         :class="{ expand: activeMenu === 'find' }">
-      <div class="menu-item menu-area" :tabIndex @click="toggleMenu('find')">
-        <icon name="search"/>{{i18n('menuFindScripts')}}
+         :class="{ expand: findMenuExpanded }">
+      <div class="menu-area menu-item" :tabIndex
+           :data-message="(findUrls[1] ? '' : findUrls[0].text.join('') + '\n') + SETTINGS_HINT"
+           @contextmenu.prevent="showSettings = !showSettings"
+           @click="findUrls[1] ? findMenuExpanded = !findMenuExpanded : onOpenUrl(null, findUrls[0].url)">
+        <icon name="search"/>{{i18n('menuFindScripts') + (findUrls[1] ? '...' : '')}}
       </div>
-      <div class="submenu" :style="{ 'flex-basis': menuExpanded?.find }">
-        <a v-for="[url, { icon, text }] in findUrls" :key="url"
+      <div class="submenu" v-if="findUrls[1]">
+        <a v-for="{ url, icon, text: [host, tail] } in findUrls" :key="url"
            class="menu-area menu-item"
            target="_blank"
            :href="url"
            :tabIndex>
-          <img :src="icon">{{ text }}
+          <img :src="icon">
+          <span v-text="host"/>
+          <span v-text="tail" class="dim ellipsis"/>
         </a>
       </div>
-    </div>
 """,
         r"""    <div class="vm-search" v-if="searchOpen" @click.stop>
       <div class="vm-search-box">
@@ -128,16 +132,17 @@ menuSearchShowMore:
         </a>
       </div>
     </div>
-    <div class="menu menu-find-box" v-if="store.injectable && findUrls.size">
+    <div class="menu menu-find-box" v-if="store.injectable && findUrls">
       <div class="menu-find">
         <a class="find-label" target="_blank" :href="findFirst"
-           :data-message="findFirst.split('://')[1]" :tabIndex>
+           :data-message="findFirst.split('://')[1]" :tabIndex
+           @contextmenu.prevent="showSettings = !showSettings">
           <IconSearch class="find-ico"/><span v-text="i18n('menuFindScripts')"/>
         </a>
-        <template v-for="([url, { text }], i) in findUrls" :key="url">
+        <template v-for="({ url, text }, i) in findUrls" :key="url">
           <span v-if="i" class="find-sep">/</span>
           <a target="_blank" class="find-chip"
-             :href="url" :data-message="text" :tabIndex v-text="findLabel(url)"/>
+             :href="url" :data-message="text.join('')" :tabIndex v-text="findLabel(url)"/>
         </template>
       </div>
     </div>
@@ -295,6 +300,13 @@ const CMD_ICONS = [
 ];
 """,
     ),
+    # ---------- script: drop state of the removed find dropdown ----------
+    (
+        'src/popup/views/app.vue',
+        r"""const findMenuExpanded = ref();
+""",
+        r"""""",
+    ),
     # ---------- script: reactive state ----------
     (
         'src/popup/views/app.vue',
@@ -302,7 +314,7 @@ const CMD_ICONS = [
 """,
         r"""const tabIndex = computed(() => extras.value ? -1 : 0);
 const $searchInput = ref();
-const findFirst = computed(() => findUrls.value.keys().next().value);
+const findFirst = computed(() => findUrls.value?.[0]?.url);
 const searchOpen = ref(false);
 const searchQuery = ref('');
 const searchHistory = ref(loadHistory());

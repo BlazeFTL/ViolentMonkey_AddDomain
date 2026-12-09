@@ -469,10 +469,9 @@ import { GUTTER_NAME, installGutter } from './code-gutter';
     ),
     (
         'src/options/views/edit/index.vue',
-        r"""  nullBool2string, sendCmdDirectly, trueJoin,
-} from '@/common';""",
-        r"""  nullBool2string, sendCmdDirectly,
-} from '@/common';""",
+        r"""import { trueJoin } from '@/common/string';
+""",
+        r"""""",
     ),
     (
         'src/options/views/edit/index.vue',

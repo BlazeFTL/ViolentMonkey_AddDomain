@@ -600,8 +600,9 @@ const focusedItem = ref();""",
     ),
     (
         'src/options/views/script-item.vue',
-        r"""import { formatTime, getLocaleString, getScriptHome, getScriptSupportUrl, i18n } from '@/common';""",
-        r"""import { formatTime, getLocaleString, getScriptHome, getScriptSupportUrl, i18n, sendCmdDirectly } from '@/common';""",
+        r"""import { i18n } from '@/common';""",
+        r"""import { i18n } from '@/common';
+import { sendCmdDirectly } from '@/common/messaging';""",
     ),
     (
         'src/options/views/script-item.vue',
@@ -933,26 +934,19 @@ const msgTimers = new Map(); // per-script-id timer to auto-clear a transient sc
     ),
     (
         'src/popup/views/app.vue',
-        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, isTouch } from '@/common/ui';""",
-        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, isTouch, showToast } from '@/common/ui';""",
+        r"""import { EXTERNAL_LINK_PROPS, getActiveElement } from '@/common/ui';""",
+        r"""import { EXTERNAL_LINK_PROPS, getActiveElement, showToast } from '@/common/ui';""",
     ),
     (
         'src/popup/views/app.vue',
-        r"""import {
-  getScriptHome, getScriptRunAt, getScriptSupportUrl, getScriptUpdateUrl, i18n, makePause,
-  sendCmdDirectly, sendTabCmd,
-} from '@/common';""",
-        r"""import {
-  getScriptHome, getScriptRunAt, getScriptSupportUrl, getScriptUpdateUrl, i18n, makePause,
-  sendCmdDirectly, sendTabCmd, truncateText,
-} from '@/common';""",
+        r"""import { i18n, makePause } from '@/common';""",
+        r"""import { i18n, makePause } from '@/common';
+import { truncateText } from '@/common/util';""",
     ),
     (
         'src/options/views/script-item.vue',
-        r"""import { formatTime, getLocaleString, getScriptHome, getScriptSupportUrl, i18n, sendCmdDirectly } from '@/common';""",
-        r"""import {
-  formatTime, getLocaleString, getScriptHome, getScriptSupportUrl, i18n, sendCmdDirectly, truncateText,
-} from '@/common';""",
+        r"""import { formatTime } from '@/common/util';""",
+        r"""import { formatTime, truncateText } from '@/common/util';""",
     ),
     (
         'scripts/webpack-base.js',
