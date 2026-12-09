@@ -269,6 +269,7 @@ declare interface VMScript {
 }
 
 declare interface UIScriptCache {
+  allSites: boolean | null;
   code?: string;
   desc: string;
   localeName: string;
