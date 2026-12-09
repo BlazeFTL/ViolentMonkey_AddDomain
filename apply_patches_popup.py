@@ -91,6 +91,7 @@ menuSearchShowMore:
           <span v-text="tail" class="dim ellipsis"/>
         </a>
       </div>
+    </div>
 """,
         r"""    <div class="vm-search" v-if="searchOpen" @click.stop>
       <div class="vm-search-box">
