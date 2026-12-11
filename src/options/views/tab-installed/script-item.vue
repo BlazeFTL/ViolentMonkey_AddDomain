@@ -112,12 +112,12 @@
                    :content="INCOGNITO_TITLES[incognito ? 1 : (incognito ?? 2) || 0]"
                    :class="{ unset: incognito == null }">
             <a
-              class="btn-ghost"
+              class="btn-ghost incognito"
               @click="emitScript(INCOGNITO)"
               :data-hotkey="hotkeys[INCOGNITO]"
               :tabIndex>
-              <IconIncognito v-if="incognito ?? 1" class="icon w16" />
-              <IconIncognitoOff v-else class="icon w16" />
+              <IconIncognito v-if="incognito ?? 1" />
+              <IconIncognitoOff v-else />
             </a>
           </tooltip>
           <tooltip
@@ -204,6 +204,7 @@ let visitedRecentlyInterval;
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { route } from '@/common/router';
 import Dropdown from '@/common/ui/dropdown';
 import Tooltip from '@/common/ui/tooltip';
 import Icon from '@/common/ui/icon';
@@ -231,10 +232,10 @@ const emit = defineEmits([
 const $root = ref();
 const canRender = ref(props.visible);
 const incognito = computed(() => props.script.config[INCOGNITO]);
-const incognitoAvailable = store[INCOGNITO];
+const incognitoAvailable = store.incognito;
 const isEnabled = computed(() => props.script.config.enabled);
 const isRemoved = computed(() => props.script.config.removed);
-const showRecycle = computed(() => store.route.paths[0] === TAB_RECYCLE);
+const showRecycle = computed(() => route.paths[0] === TAB_RECYCLE);
 const author = computed(() => {
   const text = props.script.meta.author;
   if (!text) return;
@@ -360,7 +361,7 @@ $actionIconSize: calc(2 * $rem);
 
 $nameFontSize: $rem;
 
-$itemBtnW: 30px;
+$itemBtnW: 30px; /* calc(2 * $rem + 2px) */
 $itemLineHeight: 1.5;
 $itemMargin: 8px;
 $itemPadT: 12px;
@@ -697,6 +698,10 @@ $removedItemHeight: calc(
   }
   &[data-show-order] [data-order]::before {
     content: attr(data-order) '. ';
+  }
+  .incognito {
+    width: $itemBtnW;
+    padding: 0 calc(($itemBtnW - 2px/*borders*/ - 16px/*svg*/)/2)
   }
 }
 
