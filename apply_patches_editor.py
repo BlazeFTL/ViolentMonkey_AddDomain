@@ -32,7 +32,7 @@ PATCHES = [
         </div>
       </nav>
       <div class="edit-name text-center ellipsis flex-1">
-        <span class="subtle" v-if="script.config.removed" v-text="i18n('headerRecycleBin') + ' / '"/>
+        <span class="subtle" v-if="readOnly" v-text="i18n('headerRecycleBin') + ' / '"/>
         {{scriptName}}
       </div>
       <p v-if="frozen && nav === 'code'" v-text="i18n('readonly')"
@@ -59,7 +59,7 @@ PATCHES = [
       <div class="edit-bar">
         <div class="edit-title">
           <div class="edit-name ellipsis">
-            <span class="subtle" v-if="script.config.removed" v-text="i18n('headerRecycleBin') + ' / '"/>
+            <span class="subtle" v-if="readOnly" v-text="i18n('headerRecycleBin') + ' / '"/>
             {{scriptName}}
           </div>
           <p v-if="frozen && nav === 'code'" v-text="i18n('readonly')" class="edit-ro"/>
@@ -410,10 +410,26 @@ function getRealContent(text) {
     ),
     (
         'src/common/ui/code.vue',
-        r"""onBeforeUnmount(() => {
+        r"""  nextTick, onActivated, onDeactivated, onMounted, reactive, ref, watch, watchEffect,
+} from 'vue';""",
+        r"""  nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch,
+  watchEffect,
+} from 'vue';""",
+    ),
+    (
+        'src/common/ui/code.vue',
+        r"""onDeactivated(() => {
   onActive(false);
+  for (const fn of disposers) fn();
+  disposers.length = 0;
 });""",
-        r"""onBeforeUnmount(() => {
+        r"""onDeactivated(() => {
+  onActive(false);
+  for (const fn of disposers) fn();
+  disposers.length = 0;
+});
+
+onBeforeUnmount(() => {
   onActive(false);
   clearTimeout(selectAllTimer);
   clearTimeout(deleteTimer);
@@ -461,11 +477,11 @@ import { GUTTER_NAME, installGutter } from './code-gutter';
     ),
     (
         'src/common/ui/code.vue',
-        r"""      && !(key in internalOpts)
-      && !deepEqual(cm.getOption(key), val)) {""",
-        r"""      && !(key in internalOpts)
-      && !GUTTER_OPTS.includes(key)
-      && !deepEqual(cm.getOption(key), val)) {""",
+        r"""          && !(key in internalOpts)
+          && !deepEqual(cm.getOption(key), val)) {""",
+        r"""          && !(key in internalOpts)
+          && !GUTTER_OPTS.includes(key)
+          && !deepEqual(cm.getOption(key), val)) {""",
     ),
     (
         'src/options/views/edit/index.vue',

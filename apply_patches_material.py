@@ -17,7 +17,7 @@ import './material.css';""",
     ),
     # ---------- dashboard search: X button that clears the text ----------
     (
-        'src/options/views/tab-installed.vue',
+        'src/options/views/tab-installed/index.vue',
         r"""                id="installed-search">
               <Icon name="search" />
             </label>""",
@@ -31,23 +31,23 @@ import './material.css';""",
             </label>""",
     ),
     (
-        'src/options/views/tab-installed.vue',
-        r"""import IconUserDown from '~icons/tdesign/user-arrow-down';
+        'src/options/views/tab-installed/index.vue',
+        r"""import IconSort from '~icons/mdi/sort-ascending';
 """,
-        r"""import IconUserDown from '~icons/tdesign/user-arrow-down';
+        r"""import IconSort from '~icons/mdi/sort-ascending';
 import IconClear from '~icons/tabler/x';
 """,
     ),
     (
-        'src/options/views/tab-installed.vue',
-        r"""const showRecycle = computed(() => store.route.paths[0] === TAB_RECYCLE);
+        'src/options/views/tab-installed/index.vue',
+        r"""function resetList() {
 """,
         r"""function clearSearch() {
   state.search.value = '';
   refSearch.value?.focus();
 }
 
-const showRecycle = computed(() => store.route.paths[0] === TAB_RECYCLE);
+function resetList() {
 """,
     ),
 ]

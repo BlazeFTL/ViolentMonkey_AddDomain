@@ -178,7 +178,9 @@ menuSearchShowMore:
     </div>
     <div v-if="extras" ref="$extras" class="extras-menu">
       <code v-if="extras.c">
-        <a :href="VM_DOCS_INJECT_INTO" :data-message="INJECT_LEARN" v-bind="EXTERNAL_LINK_PROPS">content</a>
+        <a :href="VM_DOCS_INJECT_INTO"
+           :data-message="BYPASS_CSP_HINT || `@inject-into content\n${i18n('learnInjectionMode')}`"
+           v-bind="EXTERNAL_LINK_PROPS">content</a>
       </code>
       <a v-for="[url, text] in activeLinks"
          :key="url" :href="url" :data-message="url" tabindex="0" v-text="text"
@@ -212,7 +214,8 @@ menuSearchShowMore:
     </div>
     <div v-if="extras" ref="$extras" class="extras-menu">
       <div class="extras-title" :title="extras.name"><span class="ellipsis" v-text="extrasTitle"/></div>
-      <a v-if="extras.c" class="extras-item" :href="VM_DOCS_INJECT_INTO" :data-message="INJECT_LEARN"
+      <a v-if="extras.c" class="extras-item" :href="VM_DOCS_INJECT_INTO"
+         :data-message="BYPASS_CSP_HINT || `@inject-into content\n${i18n('learnInjectionMode')}`"
          tabindex="0" v-bind="EXTERNAL_LINK_PROPS">
         <IconCode class="x-ico"/><code>content</code>
       </a>

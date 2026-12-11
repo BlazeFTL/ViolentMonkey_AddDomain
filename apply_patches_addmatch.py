@@ -518,7 +518,7 @@ const addMatchNote = ref('');
 const focusedItem = ref();""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""      hotkeys: focused && showHotkeys,
     }""",
         r"""      hotkeys: focused && showHotkeys,
@@ -526,7 +526,7 @@ const focusedItem = ref();""",
     }""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""          <tooltip
             :disabled="!canUpdate || script.checking"
             :content="i18n('updateScript') + ' | ' + i18nUpdateScriptForced"
@@ -564,7 +564,7 @@ const focusedItem = ref();""",
         </template>""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""        </tooltip>
       </template>
     </div>
@@ -599,25 +599,25 @@ const focusedItem = ref();""",
 </template>""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""import { i18n } from '@/common';""",
         r"""import { i18n } from '@/common';
 import { sendCmdDirectly } from '@/common/messaging';""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""import { EXTERNAL_LINK_PROPS, getActiveElement, showConfirmation } from '@/common/ui';""",
         r"""import {
   EXTERNAL_LINK_PROPS, getActiveElement, showConfirmation, showMessage, showToast,
 } from '@/common/ui';""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""import { computed, ref, watch } from 'vue';""",
         r"""import { computed, reactive, ref, watch } from 'vue';""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""const onToggle = () => emitScript(TOGGLE);
 const onUpdate = async evt => {""",
         r"""const onToggle = () => emitScript(TOGGLE);
@@ -704,7 +704,7 @@ const onAddMatchSave = async btn => {
 const onUpdate = async evt => {""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""  background: var(--bg);
   width: calc((100% - $itemMargin) / var(--num-columns) - $itemMargin);
   height: $itemHeight;
@@ -718,7 +718,7 @@ const onUpdate = async evt => {""",
   &:hover {""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""svg[invert] {
   fill: transparent;
   stroke: currentColor;
@@ -864,7 +864,7 @@ msgMissingResources:""",
 msgMatchExists:""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""        <!-- Using v-if to actually hide it because FF is slow to apply :not(:empty) CSS -->
         <div class="script-message" v-if="script.message" v-text="script.message"
              :title="script.error"/>""",
@@ -873,7 +873,7 @@ msgMatchExists:""",
              :title="script.error || script.message"/>""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""  &.error {
     border-color: #f008;
     [*|href="#refresh"] {
@@ -944,7 +944,7 @@ const msgTimers = new Map(); // per-script-id timer to auto-clear a transient sc
 import { truncateText } from '@/common/util';""",
     ),
     (
-        'src/options/views/script-item.vue',
+        'src/options/views/tab-installed/script-item.vue',
         r"""import { formatTime } from '@/common/util';""",
         r"""import { formatTime, truncateText } from '@/common/util';""",
     ),
