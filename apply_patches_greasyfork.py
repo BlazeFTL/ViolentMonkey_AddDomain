@@ -80,7 +80,7 @@ const START = '// ==UserScript==';
 const END = '// ==/UserScript==';
 const START_RE = /^\s*\/\/\s*==UserScript==\s*$/;
 const END_RE = /^\s*\/\/\s*==\/UserScript==\s*$/;
-const META_RE = /^\s*\/\/\s*@(\S+)(.*)$/;
+const META_RE = /^\s*\/\/\s*@(\S+)(\s.*|)$/;
 const GLUED_RE = /^\s*\/\/@/;
 const FIX_KEYS = ['name', 'namespace', 'version', 'description', 'license'];
 
@@ -218,10 +218,27 @@ function splitVersion(str) {
   const parts = `${str}`.split('.');
   if (parts.length > 4) parts.splice(3, parts.length, parts.slice(3).join('.'));
   while (parts.length < 4) parts.push('0');
-  return parts.flatMap(part => {
-    const m = /^(-?\d*)([^\d-]*)(-?\d*)(.*)$/.exec(part);
-    return [parseInt(m[1], 10) || 0, m[2], parseInt(m[3], 10) || 0, m[4]];
-  });
+  return parts.flatMap(splitVersionPart);
+}
+
+const isDigit = ch => ch >= '0' && ch <= '9';
+
+/** Scans `-?\d*` + `[^\d-]*` + `-?\d*` + the rest without a regexp, which would backtrack on overlaps. */
+function splitVersionPart(part) {
+  const { length } = part;
+  let i = 0;
+  const readNumber = () => {
+    const start = i;
+    if (part[i] === '-') i += 1;
+    while (i < length && isDigit(part[i])) i += 1;
+    return parseInt(part.slice(start, i), 10) || 0;
+  };
+  const a = readNumber();
+  const textStart = i;
+  while (i < length && part[i] !== '-' && !isDigit(part[i])) i += 1;
+  const b = part.slice(textStart, i);
+  const c = readNumber();
+  return [a, b, c, part.slice(i)];
 }
 
 export function compareVersions(a, b) {
