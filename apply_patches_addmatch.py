@@ -626,7 +626,7 @@ const matchInput = ref('');
 const matchNote = ref('');
 const tabInfo = ref({});
 async function onAddMatchToggle() {
-  if (props.viewTable) {
+  if (viewTable.value) {
     onAddMatchModal();
     return;
   }

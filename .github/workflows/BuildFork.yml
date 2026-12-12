@@ -27,7 +27,7 @@ jobs:
           fetch-tags: true
 
       - name: Apply patches
-        run: python3 apply_patches_addmatch.py && python3 apply_patches_material.py && python3 apply_patches_popup.py && python3 apply_patches_editor.py
+        run: python3 apply_patches_addmatch.py && python3 apply_patches_material.py && python3 apply_patches_popup.py && python3 apply_patches_editor.py && python3 apply_patches_greasyfork.py
 
       - name: Resolve version
         run: |
@@ -111,6 +111,7 @@ jobs:
           - Dashboard domain-add panel with Current tab pre-fill
           - Shorthand expansion on save (example.com,xyz.* to full \`@match\` lines)
           - anyTld wildcard TLD support (\`example.*\` in \`@match\`)
+          - Publish / update to Greasy Fork from each script card, with header check and fix
           - Self-updating via update_url
           - No Code Minification
 

@@ -148,9 +148,20 @@ Installed builds check this repo for updates on their own.
 
 ---
 
+## Publish to Greasy Fork
+
+Every script card in the dashboard has an upload button. It opens a dialog that:
+
+- checks the header against Greasy Fork's rules: `@name`, `@description`, `@version`, `@namespace`, `@match`/`@include`, `@license`, `// @key` spacing, header on the first line. **Fix header** adds what is missing and saves it to the local script.
+- finds the script on your account: saved link from an earlier publish, install URL, exact name, then a similar name (trailing numbers ignored).
+- asks before updating, and flags a name mismatch (rename or keep the Greasy Fork name) and a version mismatch (bump to the next version).
+- opens Greasy Fork in a new tab and posts through its documented prefill form, using your own login. **Publish now** presses the post button for you. **Review on Greasy Fork** stops at the filled form.
+
+No password or token is stored. If Greasy Fork shows a warning or a captcha, you finish it in the tab.
+
 ## How it is built
 
-This is not a full copy of Violentmonkey. The repo is upstream plus four Python scripts. Each script edits the upstream source and adds new files. That keeps upstream merges easy.
+This is not a full copy of Violentmonkey. The repo is upstream plus five Python scripts. Each script edits the upstream source and adds new files. That keeps upstream merges easy.
 
 | Script | What it adds |
 |---|---|
@@ -158,6 +169,7 @@ This is not a full copy of Violentmonkey. The repo is upstream plus four Python 
 | `apply_patches_material.py` | `material.css`: white theme, rounded cards, touch targets |
 | `apply_patches_popup.py` | Popup search and history, find-scripts card, group header, command tree and icons, icon menus |
 | `apply_patches_editor.py` | Two-row editor header, find/replace panel, Gboard copy/paste/select-all fixes, line numbers drawn outside the text |
+| `apply_patches_greasyfork.py` | "Publish to Greasy Fork" button on every dashboard script card: header check and one-tap fix, publish new or update existing, name and version mismatch prompts |
 
 Each edit looks for an exact piece of upstream code. If that code appears anywhere other than exactly once, the script stops with an error instead of patching the wrong place. When upstream changes, the build fails loudly, so nothing breaks silently.
 
@@ -173,6 +185,7 @@ python3 apply_patches_addmatch.py
 python3 apply_patches_material.py
 python3 apply_patches_popup.py
 python3 apply_patches_editor.py
+python3 apply_patches_greasyfork.py
 
 pnpm run ci    # lint + tests
 pnpm build     # output → dist/

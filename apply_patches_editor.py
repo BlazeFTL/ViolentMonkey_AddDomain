@@ -410,26 +410,10 @@ function getRealContent(text) {
     ),
     (
         'src/common/ui/code.vue',
-        r"""  nextTick, onActivated, onDeactivated, onMounted, reactive, ref, watch, watchEffect,
-} from 'vue';""",
-        r"""  nextTick, onActivated, onBeforeUnmount, onDeactivated, onMounted, reactive, ref, watch,
-  watchEffect,
-} from 'vue';""",
-    ),
-    (
-        'src/common/ui/code.vue',
-        r"""onDeactivated(() => {
+        r"""onBeforeUnmount(() => {
   onActive(false);
-  for (const fn of disposers) fn();
-  disposers.length = 0;
 });""",
-        r"""onDeactivated(() => {
-  onActive(false);
-  for (const fn of disposers) fn();
-  disposers.length = 0;
-});
-
-onBeforeUnmount(() => {
+        r"""onBeforeUnmount(() => {
   onActive(false);
   clearTimeout(selectAllTimer);
   clearTimeout(deleteTimer);
@@ -477,11 +461,11 @@ import { GUTTER_NAME, installGutter } from './code-gutter';
     ),
     (
         'src/common/ui/code.vue',
-        r"""          && !(key in internalOpts)
-          && !deepEqual(cm.getOption(key), val)) {""",
-        r"""          && !(key in internalOpts)
-          && !GUTTER_OPTS.includes(key)
-          && !deepEqual(cm.getOption(key), val)) {""",
+        r"""      && !(key in internalOpts)
+      && !deepEqual(cm.getOption(key), val)) {""",
+        r"""      && !(key in internalOpts)
+      && !GUTTER_OPTS.includes(key)
+      && !deepEqual(cm.getOption(key), val)) {""",
     ),
     (
         'src/options/views/edit/index.vue',

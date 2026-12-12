@@ -40,14 +40,14 @@ import IconClear from '~icons/tabler/x';
     ),
     (
         'src/options/views/tab-installed/index.vue',
-        r"""function resetList() {
+        r"""function onTagSelected({ target }) {
 """,
         r"""function clearSearch() {
   state.search.value = '';
   refSearch.value?.focus();
 }
 
-function resetList() {
+function onTagSelected({ target }) {
 """,
     ),
 ]
