@@ -125,3 +125,15 @@ export const kSortUpdate = 'update';
 export const kSortVisit = 'visit';
 
 export const kDiscard = 'discard';
+
+export const cmdFetchSelf = 'FetchSelf';
+export const cmdOffscreen = 'Offscreen';
+export const cmdPopup = 'Popup';
+export const cmdUndoImport = 'UndoImport';
+
+export const pgConfirm = 'confirm';
+export const pgOptions = 'options';
+export const pgPopup = 'popup';
+
+export const BGDATA = 'BGDATA';
+export const CONFIRM_URL_BASE = `${extensionRoot}${pgConfirm}/index.html`;
