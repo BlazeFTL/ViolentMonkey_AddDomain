@@ -319,17 +319,13 @@ function checkMetaItemErrors(parts, index, errors) {""",
     ),
     (
         'src/background/utils/popup-tracker.js',
-        r"""/** @type {{[tabId: string]: chrome.runtime.Port}} */
-export const popupTabs = {};
-const getCacheKey = tabId => 'SetPopup' + tabId;
+        r"""const getCacheKey = tabId => 'SetPopup' + tabId;
 
 export async function initPopup() {
   const tab = await getActiveTab() || {};
   const { url = '', id: tabId } = tab;
   const data = commands.GetTabDomain(url);""",
-        r"""/** @type {{[tabId: string]: chrome.runtime.Port}} */
-export const popupTabs = {};
-const getCacheKey = tabId => 'SetPopup' + tabId;
+        r"""const getCacheKey = tabId => 'SetPopup' + tabId;
 /** Cached host/domain of the last tab a popup was opened for, used by the dashboard's
  * "Current tab" button since it has no direct access to the tab the popup was opened on. */
 let lastPopupDomain = null;
