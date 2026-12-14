@@ -1,6 +1,6 @@
 import { i18n } from '@/common';
 import browser from '@/common/browser';
-import { cmdPopup, pgPopup } from '@/common/consts';
+import { cmdPopup, cmdPopupPort, pgPopup } from '@/common/consts';
 import handlers from '@/common/handlers';
 import { loadCommandIcon, loadScriptIcon } from '@/common/load-script-icon';
 import { sendCmdDirectly } from '@/common/messaging';
@@ -15,6 +15,7 @@ const CMD_FRAME_IDS = Symbol('frameIds'); // a Symbol doesn't clash with user-sp
 let idMapMain, idMapFrames;
 let mutex, mutexResolve, port;
 let resized;
+let tabId;
 
 window.onresize = onResize;
 initialize();
@@ -35,8 +36,10 @@ Object.assign(handlers, {
     }
   },
 });
+if (__.MV3) handlers[cmdPopupPort] = connectPort;
 
-async function setPopup(data, { [kFrameId]: frameId, url }) {
+async function setPopup(data, src) {
+  const { [kFrameId]: frameId, url } = src;
   /* SetPopup from a sub-frame may come first so we need to wait for the main page
    * because we only show the iframe menu for unique scripts that don't run in the main page */
   const isTop = frameId === 0;
@@ -46,6 +49,7 @@ async function setPopup(data, { [kFrameId]: frameId, url }) {
       url,
       [kTop]: isTop,
       [IDS]: dataIds,
+      tab: IS_FIREFOX && src.tab,
     }));
   }
   if (!isTop) await mutex;
@@ -61,8 +65,12 @@ async function setPopup(data, { [kFrameId]: frameId, url }) {
     const scope = store[SCRIPTS][isTop ? 0 : 1];
     const { grantless } = data;
     /** @type {UIScriptPopup[]} */
-    const metas = data[SCRIPTS]?.filter(({ props: { id } }) => ids.includes(id))
-      || Object.assign(data, await sendCmdDirectly('GetData', { ids }))[SCRIPTS];
+    const dataScripts = data[SCRIPTS];
+    /** @type {UIScriptPopup[]} */
+    const metas = dataScripts
+      ? dataScripts.filter(s => ids.includes(s.props.id))
+      : Object.assign(data, await sendCmdDirectly('GetData', { ids }))[SCRIPTS];
+    if (!dataScripts) Object.assign(store.cache, data.cache);
     metas.forEach((script, iMeta) => {
       const { id } = script.props;
       const state = idMap[id];
@@ -138,8 +146,9 @@ async function initialize() {
   idMapMain = {};
   idMapFrames = {};
   Object.assign(store, emptyStore());
-  let [cached, data, [failure, reason, reason2]] = bgData[pgPopup]
+  let [cached, data, [failure, reason, reason2]] = __.MV3 && bgData[pgPopup]
     || await sendCmdDirectly('InitPopup');
+  if (__.MV3) delete bgData[pgPopup];
   if (!reason) {
     failure = '';
   } else if (reason === INJECT_INTO) {
@@ -153,6 +162,7 @@ async function initialize() {
   } else { // custom reason
     data[reason] = reason2;
   }
+  tabId = data.tab?.id;
   Object.assign(store, data, {
     failure: reason,
     failureText: failure,
@@ -161,14 +171,20 @@ async function initialize() {
     for (const id in cached) setPopup(...cached[id]);
   }
   if (!port) {
-    port = browser.runtime.connect({ name: cmdPopup + `:${cached ? 'C' : ''}:${data.tab.id}` });
-    port.onMessage.addListener(initialize); // for non-injectable tab
+    connectPort(cached);
   }
+}
+
+function connectPort(cached/*, messageSender*/) {
+  port = browser.runtime.connect({
+    name: cmdPopup + `:${tabId}:${+!!cached}`,
+  });
+  port.onMessage.addListener(initialize); // for non-injectable tab
 }
 
 function isMyTab(tab) {
   // No `tab` is a FF bug when it sends messages from removed iframes
-  return tab && (!store.tab || store.tab.id === tab.id);
+  return tab && (tabId == null || tabId === tab.id);
 }
 
 /** Checks if the popup is auto-sized which happens both on desktop & mobile (Vivaldi etc.) */

@@ -8,20 +8,19 @@ import { setBadge } from './icon';
 import { addOwnCommands, addPublicCommands } from './init';
 import { clearNotifications } from './notifications';
 import { addMenuConfig, setMenus } from './page-menu-commands';
-import { popupTabs } from './popup-tracker';
+import { popupPorts } from './popup-tracker';
 import {
-  cache, clearFrameData, contentScriptsAPI, CSAPI_REG, downloadMode, getArea, getKey,
-  injectContentRealm,
+  cache, clearFrameData, contentScriptsAPI, CSAPI_REG, downloadMode, getKey, injectContentRealm,
   isApplied, propsToClear, unregisterScript,
 } from './preinject-core';
 import { prepare, prepareScripts, triageRealms } from './preinject-prepare';
 import { reifyRequests } from './requests';
 import { updateVisitedTime } from './script';
-import { flushSession, skippedTabs } from './session-data';
+import { skippedTabs } from './session-data';
 import {
   onStorageChanged, S_CACHE, S_REQUIRE_PRE, S_SCRIPT_PRE, S_VALUE, S_VALUE_PRE,
 } from './storage';
-import { getFrameDocId, getFrameDocIdAsObj } from './tabs';
+import { getFrameArea, getFrameDocId, getFrameDocIdAsObj } from './tabs';
 import { addValueOpener, reifyValueOpener } from './values';
 import { recordScripts, markRun, startLoad, active as mcpActive } from './mcp-observe';
 import { hasGrant } from './mcp-grants';
@@ -49,14 +48,12 @@ addPublicCommands({
     if (skip > 0) { // first time loading the tab after skipScripts was invoked
       if (isTop) {
         skippedTabs[tabId] = -1; // keeping a phantom for future iframes in this page
-        if (__.MV3) flushSession(SKIP_SCRIPTS, skippedTabs);
       }
-      if (popupTabs[tabId]) sendPopupShown(tabId, frameDoc);
+      if (popupPorts.has(tabId)) sendPopupShown(tabId, frameDoc);
       return { [INJECT_INTO]: SKIP_SCRIPTS };
     }
     if (skip) {
       delete skippedTabs[tabId]; // deleting the phantom as we're in a new page
-      if (__.MV3) flushSession(SKIP_SCRIPTS, skippedTabs);
     }
     const area = (isTop ? AREA_TOP : 0) +
       (!__.MV3 && /* separate incognito bg */ incognito ? AREA_INCOGNITO : 0);
@@ -83,7 +80,7 @@ addPublicCommands({
       inject.info.gmi[kDownloadMode] = downloadMode;
       inject.info.gmi.isIncognito = incognito;
     }
-    if (popupTabs[tabId]) {
+    if (popupPorts.has(tabId)) {
       sendPopupShown(tabId, frameDoc);
     }
     const res = isApplied
@@ -108,7 +105,7 @@ addPublicCommands({
     if (!moreKey) return;
     if (!url) url = src.url || tab.url;
     const env = cache.get(moreKey)
-      || cache.put(moreKey, getScriptsByURL(url, (isTop && AREA_TOP) | getArea(tab)))
+      || cache.put(moreKey, getScriptsByURL(url, getFrameArea(tab, isTop)))
       || { [SCRIPTS]: [] }; // scripts got removed or the url got blacklisted after GetInjected
     const envCache = (env[PROMISE] ? await env[PROMISE] : env)[S_CACHE];
     const scripts = prepareScripts(env);
@@ -185,7 +182,6 @@ export async function reloadAndSkipScripts(tab) {
   const bag = cache.get(getKey(tab.url, AREA_TOP + (incognito && AREA_INCOGNITO)));
   const reg = (__.MV3 ? chrome.userScripts : contentScriptsAPI) && bag && unregisterScript(bag);
   skippedTabs[tabId] = 1;
-  if (__.MV3) flushSession(SKIP_SCRIPTS, skippedTabs);
   if (reg) await reg;
   clearFrameData(tabId);
   await browser.tabs.reload(tabId);
