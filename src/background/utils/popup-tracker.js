@@ -2,6 +2,7 @@ import { executeScript, extensionDetailsUrl, registerInjector } from '@/common/b
 import { getActiveTab, i18n, noop } from '@/common';
 import browser from '@/common/browser';
 import { cmdPopup, cmdPopupPort, kDiscard, kMainFrame } from '@/common/consts';
+import { extensionManifestAction } from '@/common/consts-ext';
 import { sendTabCmd } from '@/common/messaging';
 import broadcast from './broadcast';
 import cache from './cache';
@@ -21,6 +22,7 @@ const getCacheKey = tabId => 'SetPopup' + tabId;
 export async function initPopup() {
   const tab = await getActiveTab() || {};
   const { url = '', id: tabId } = tab;
+  if (__.DEBUG) console.log('initPopup', tabId);
   const data = commands.GetTabDomain(url);
   const badgeData = badges[tabId] || {};
   const cacheKey = getCacheKey(tabId);
@@ -29,6 +31,7 @@ export async function initPopup() {
   let reset = !IS_FIREFOX && !failure[0] && badgeData[INJECT] === undefined;
   let cachedSetPopup = cache.pop(cacheKey)
     || pending[tabId] && (await pending[tabId], cache.pop(cacheKey));
+  if (__.DEBUG) console.log('initPopup', tabId, cachedSetPopup);
   if (reset && (cachedSetPopup ? !cachedSetPopup[0] : cachedSetPopup = {})) {
     cachedSetPopup[0] = await augmentSetPopup(
       tabId,
@@ -69,6 +72,7 @@ addPublicCommands({
   SetPopup(data, src) {
     const tabId = src.tab.id;
     const key = getCacheKey(tabId);
+    if (__.DEBUG) console.log('SetPopup', 'init:' + !!init, tabId, popupPorts.has(tabId), pending[tabId]);
     setMenus(data.menus, src);
     if (popupPorts.has(tabId)) {
       return; // allowing the visible popup's onMessage to handle this message
@@ -78,7 +82,7 @@ addPublicCommands({
 });
 
 browser.webRequest.onBeforeRequest.addListener(prefetchSetPopup, {
-  urls: [chrome.runtime.getURL(extensionManifest[BROWSER_ACTION].default_popup)],
+  urls: [chrome.runtime.getURL(extensionManifestAction.default_popup)],
   types: [kMainFrame],
 });
 
@@ -90,6 +94,7 @@ if (__.MV3) init.then(() => broadcast(cmdPopupPort, /*cached=*/true, /*split=*/f
  * @param {chrome.runtime.MessageSender} src
  * @param {string} [key] */
 async function augmentSetPopup(tabId, data, src, key) {
+  if (__.DEBUG) console.log(augmentSetPopup.name, 'init:' + !!init, ...arguments);
   data[MORE] = true;
   const ids = data[IDS];
   const area = getFrameArea(src.tab, src[kTop]);
@@ -104,6 +109,7 @@ async function augmentSetPopup(tabId, data, src, key) {
 }
 
 onRuntimeConnect[cmdPopup] = (arg, port) => {
+  if (__.DEBUG) console.log(cmdPopup, 'init:' + !!init, arg);
   let [tabId, cached] = arg.split(':');
   tabId = +tabId;
   if (!+cached) notifyTab(tabId, true);
@@ -119,6 +125,7 @@ function prefetchSetPopup() {
 }
 
 function notifyTab(tabId, data) {
+  if (__.DEBUG) console.trace(notifyTab.name, 'init:' + !!init, ...arguments);
   if (init || badges[tabId]) {
     sendTabCmd(tabId, 'PopupShown', data);
   }
