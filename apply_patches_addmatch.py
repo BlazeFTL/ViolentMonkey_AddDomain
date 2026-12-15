@@ -319,21 +319,16 @@ function checkMetaItemErrors(parts, index, errors) {""",
     ),
     (
         'src/background/utils/popup-tracker.js',
-        r"""const getCacheKey = tabId => 'SetPopup' + tabId;
-
-export async function initPopup() {
-  const tab = await getActiveTab() || {};
-  const { url = '', id: tabId } = tab;
-  const data = commands.GetTabDomain(url);""",
+        r"""const getCacheKey = tabId => 'SetPopup' + tabId;""",
         r"""const getCacheKey = tabId => 'SetPopup' + tabId;
 /** Cached host/domain of the last tab a popup was opened for, used by the dashboard's
  * "Current tab" button since it has no direct access to the tab the popup was opened on. */
-let lastPopupDomain = null;
-
-export async function initPopup() {
-  const tab = await getActiveTab() || {};
-  const { url = '', id: tabId } = tab;
-  const data = commands.GetTabDomain(url);
+let lastPopupDomain = null;""",
+    ),
+    (
+        'src/background/utils/popup-tracker.js',
+        r"""  const data = commands.GetTabDomain(url);""",
+        r"""  const data = commands.GetTabDomain(url);
   if (data.host) lastPopupDomain = { host: data.host, domain: data.domain, anyTld: data.anyTld };""",
     ),
     (
