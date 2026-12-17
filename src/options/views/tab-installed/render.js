@@ -1,19 +1,17 @@
 import { nextTick, reactive } from 'vue';
 import { ROUTE_NEW_SCRIPT } from '@/common/consts';
-import { ALL, filtersShowAllSites, store } from '@/options/utils';
+import { ALL, filtersShowAllSites, processScrollTop, store } from '@/options/utils';
 import { sendCmdDirectly } from '@/common/messaging';
 import { route, setRoute } from '@/common/router';
 import { loadData } from '@/options';
 import { createSearchRules, performSearch } from './search';
 import { selectScript } from './script-actions';
 import {
-  canRenderScripts, currentSort, EDIT, filteredScripts, filters, getCurrentList, kScrollTop,
-  MAX_BATCH_DURATION, newScriptCodeHolder, RENDER_ALL, scroller, searchNeedsCodeIds, sortedScripts,
-  state,
+  canRenderScripts, currentSort, EDIT, filteredScripts, filters, getCurrentList, MAX_BATCH_DURATION,
+  newScriptCodeHolder, RENDER_ALL, searchNeedsCodeIds, sortedScripts, state,
 } from './vars';
 
 let step = 0;
-let scrollTop1, scrollTop2;
 
 export async function refreshUI() {
   const ids = searchNeedsCodeIds.value;
@@ -34,19 +32,21 @@ export function sortScripts(scripts) {
         || compare && (reversed ? compare(b, a) : compare(a, b)),
     );
   }
-  sortedScripts.value = scripts;
+  assignIfChanged(sortedScripts, scripts);
 }
 
 /** @param onlyReorder - only set when invoked from watch() for options that reorder the list */
 export function onUpdate(onlyReorder) {
-  const scripts = [...getCurrentList()];
+  let scripts = [...getCurrentList()];
   if (!onlyReorder) performSearch(scripts, state.search.rules, filtersShowAllSites.value);
   sortScripts(scripts);
-  filteredScripts.value = !onlyReorder && state.search.rules.length
-    ? scripts.filter(s => s.$cache.show)
-    : scripts;
+  if (!onlyReorder && state.search.rules.length) {
+    scripts = scripts.filter(s => s.$cache.show);
+  }
+  if (assignIfChanged(filteredScripts, scripts)) {
+    renderScripts();
+  }
   selectScript(state.focusedIndex);
-  renderScripts();
 }
 
 export async function onHashChange(skipRender) {
@@ -56,49 +56,37 @@ export async function onHashChange(skipRender) {
     code: newScriptCode,
     .../^\d+$/.test(tabId) && { tabId: +tabId },
   });
-  const scrollElem1 = scroller.value;
-  const scrollElem2 = document.scrollingElement; // for compact layout
   let script = _new || +id && getCurrentList().find(s => s.props.id === +id);
   if (!_new && store.loaded !== (!!id || ALL) && (!id || !script && +id)) {
     script = await loadData(+id);
-  }
-  if (script && !state.script) { // going into editor
-    scrollTop1 = scrollElem1?.[kScrollTop];
-    scrollTop2 = scrollElem1 && scrollElem2[kScrollTop];
+    skipRender = true;
   }
   if (script) {
     state.code = newScriptCode || _new.code || await sendCmdDirectly('GetScriptCode', id);
     state.dirty = !!newScriptCode;
     if (_new) delete script.code;
-    state.script = script;
   }
+  store.script = script;
   if (script) return EDIT;
   // Strip the invalid id from the URL so |App| can render the aside,
   // which was hidden to avoid flicker on initial page load directly into the editor.
   if (id) setRoute(tab, true);
   // First time showing the list we need to tell v-if to keep it forever
   canRenderScripts.value = true;
-  if (state.script) {
-    state.script = null;
-    nextTick(() => { // scroll position has to be restored explicitly in Chrome and Firefox Android
-      scroller.value[kScrollTop] = scrollTop1 || 0;
-      scrollElem2[kScrollTop] = scrollTop2;
-    });
-  }
   if (!skipRender) renderScripts();
 }
 
 export async function renderScripts() {
   if (!canRenderScripts.value
-    || state.batchRender.limit === RENDER_ALL
+    || state.batchRender.limit === RENDER_ALL && nextTick(processScrollTop)
     /* Skip rendering as the editor is being closed right now and we only have 1 script,
        we'll render in the next call after all scripts data is requested. */
-    || state.script) return;
+    || store.script) return;
+  let limit = 9;
+  let scrolled;
   const scripts = sortedScripts.value;
   const { length } = scripts;
-  let limit = 9;
-  const batchRender = reactive({ limit });
-  state.batchRender = batchRender;
+  const batchRender = state.batchRender = reactive({ limit });
   const startTime = performance.now();
   // If we entered a new loop of rendering, state.batchRender will no longer be batchRender
   while (limit < length && batchRender === state.batchRender) {
@@ -113,6 +101,7 @@ export async function renderScripts() {
     batchRender.limit = limit;
     // Let the browser calculate the layout so we know the real duration of the batch
     const now = await new Promise(requestAnimationFrame);
+    scrolled ||= nextTick(processScrollTop);
     if (!step && now - startTime >= MAX_BATCH_DURATION) {
       step = limit * 2; // the first batch is slow to render because it has more work to do
     }
@@ -147,4 +136,14 @@ export async function getCodeFromStorage(ids) {
     if (id in data) $cache.code = data[id];
   });
   onUpdate();
+}
+
+function assignIfChanged(arrRef, arr2) {
+  const arr1 = arrRef.value;
+  if (arr1.length === arr2.length) {
+    for (let i = 0, end = arr1.length - 1; i <= end && arr1[i] === arr2[i]; i++) {
+      if (i === end) return;
+    }
+  }
+  return (arrRef.value = arr2);
 }

@@ -14,7 +14,7 @@ export const makeOptionsDataQuery = (a, b) => ({
   sync: true,
 });
 export const makeOptionsTabNumbers = (list1, list2) => ({
-  [TAB_SCRIPTS]: list1.length,
+  '': list1.length,
   [TAB_RECYCLE]: list2.length,
 });
 
