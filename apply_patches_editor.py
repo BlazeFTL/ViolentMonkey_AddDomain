@@ -247,6 +247,9 @@ const phFind = stripColon(i18n('labelSearch'));
 const phReplace = stripColon(i18n('labelReplace'));
 let selectAllTimer;
 let deleteTimer = 0;
+let replaceTimer = 0;
+let replacing;
+let lateUntil = 0;
 """,
     ),
     (
@@ -305,28 +308,58 @@ function syncDomSelection() {
   } catch {/**/}
 }
 /** Runs a selection delete that onBeforeInput postponed */
-function flushDelete() {
+function flushDelete(late) {
   clearTimeout(deleteTimer);
   deleteTimer = 0;
-  if (cm && !cm.isReadOnly() && cm.somethingSelected()) cm.replaceSelection('', null, '+delete');
+  if (cm && !cm.isReadOnly() && cm.somethingSelected()) {
+    cm.replaceSelection('', null, '+delete');
+    if (late) lateUntil = Date.now() + 1500;
+  }
 }
 /**
- * An IME that replaces a selection (Gboard "Paste" over selected text) makes the browser delete the
- * selected DOM itself before inserting. That wrecks CodeMirror's line nodes: the selected text
- * vanishes and the new text never arrives. So a selection of more than one word is removed
- * through CodeMirror when the composition starts, leaving the browser a plain caret to insert at.
+ * Gboard "Paste" over a selection reaches the page as one IME composition that rewrites the selected
+ * DOM. Editing through CodeMirror at that moment re-renders the lines the browser is about to write
+ * into, so the selection vanished and the pasted text was lost. So the browser may edit the DOM
+ * freely, CodeMirror is kept from reading it, and when the composition ends its final text replaces
+ * the selection through the CodeMirror API and the view is rebuilt from the document.
  * A single word is left alone: tapping a word makes the keyboard re-compose it in place.
  */
 function onCompositionStart() {
+  replacing = null;
   if (!cm || cm.isReadOnly()) return;
+  let mode;
   if (deleteTimer) {
-    flushDelete();
-    return;
+    clearTimeout(deleteTimer);
+    deleteTimer = 0;
+    mode = 'select';
+  } else if (Date.now() < lateUntil) {
+    mode = 'caret';
+  } else {
+    syncDomSelection();
+    if (cm.somethingSelected() && /\s/.test(cm.getSelection())) mode = 'select';
   }
-  const sel = getSelection();
-  if (!sel || sel.isCollapsed || !/\s/.test(`${sel}`)) return;
-  syncDomSelection();
-  if (cm.somethingSelected()) cm.replaceSelection('', null, '+delete');
+  lateUntil = 0;
+  if (mode) replacing = { mode, text: '' };
+}
+function onCompositionEnd(e) {
+  const ctx = replacing;
+  replacing = null;
+  if (!ctx || !cm) return;
+  const text = e.data || ctx.text;
+  if (ctx.mode === 'caret' && !text) return;
+  e.stopPropagation();
+  clearTimeout(replaceTimer);
+  replaceTimer = setTimeout(() => {
+    replaceTimer = 0;
+    if (!cm || cm.isReadOnly()) return;
+    const { input } = cm.display;
+    clearTimeout(input.readDOMTimeout);
+    input.readDOMTimeout = null;
+    input.composing = null;
+    cm.replaceSelection(text, 'end', text ? '+input' : '+delete');
+    cm.refresh();
+    cm.focus();
+  }, 30);
 }
 /**
  * Mobile keyboards (Gboard) bypass CodeMirror's key handling and edit the contenteditable DOM
@@ -336,6 +369,7 @@ function onCompositionStart() {
  */
 function onBeforeInput(e) {
   const type = e.inputType;
+  if (replacing && type === 'insertCompositionText' && e.data != null) replacing.text = e.data;
   if (!cm || !type || e.isComposing || cm.isReadOnly()) return;
   const isDelete = type.startsWith('delete');
   const isPaste = /^insertFrom(Paste|Drop|Yank)/.test(type);
@@ -357,7 +391,7 @@ function onBeforeInput(e) {
     // right after it. Deleting at once makes the browser lose that text, so wait for it and
     // replace the selection in one edit. With no text coming, the delete runs after a short delay.
     clearTimeout(deleteTimer);
-    deleteTimer = setTimeout(flushDelete, 80);
+    deleteTimer = setTimeout(flushDelete, 120, true);
     return;
   }
   const text = isText ? e.data : e.dataTransfer?.getData('text/plain') || e.data;
@@ -405,6 +439,7 @@ function getRealContent(text) {
         r"""  cmWrapper::addEventListener('copy', onCopy);
   cmWrapper.addEventListener('beforeinput', onBeforeInput, true);
   cmWrapper.addEventListener('compositionstart', onCompositionStart, true);
+  cmWrapper.addEventListener('compositionend', onCompositionEnd, true);
   document.addEventListener('selectionchange', onSelectionChange);
 """,
     ),
@@ -431,6 +466,7 @@ function getRealContent(text) {
 onBeforeUnmount(() => {
   clearTimeout(selectAllTimer);
   clearTimeout(deleteTimer);
+  clearTimeout(replaceTimer);
   document.removeEventListener('selectionchange', onSelectionChange);
   disposeGutter?.();
 });""",
