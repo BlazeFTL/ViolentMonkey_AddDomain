@@ -38,20 +38,22 @@ import openGfPublish from './gf-publish-open';
     ),
     (
         'src/options/views/tab-installed/script-item.vue',
-        r"""            <a class="btn-ghost" :tabIndex @click="onAddMatchToggle">
-              <icon name="plus"></icon>
-            </a>
-          </tooltip>
+        r"""            @click="onAddMatchToggle"
+            :tabIndex>
+            <icon name="plus"></icon>
+          </a>
 """,
-        r"""            <a class="btn-ghost" :tabIndex @click="onAddMatchToggle">
-              <icon name="plus"></icon>
-            </a>
-          </tooltip>
-          <tooltip content="Publish to Greasy Fork" align="start">
-            <a class="btn-ghost" :tabIndex @click="openGfPublish(script)">
-              <IconPublish class="icon"/>
-            </a>
-          </tooltip>
+        r"""            @click="onAddMatchToggle"
+            :tabIndex>
+            <icon name="plus"></icon>
+          </a>
+          <a
+            class="btn-ghost"
+            v-tooltip.start="'Publish to Greasy Fork'"
+            @click="openGfPublish(script)"
+            :tabIndex>
+            <IconPublish class="icon"/>
+          </a>
 """,
     ),
     (

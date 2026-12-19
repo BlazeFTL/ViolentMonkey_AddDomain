@@ -518,50 +518,36 @@ const focusedItem = ref();""",
     ),
     (
         'src/options/views/tab-installed/script-item.vue',
-        r"""          <tooltip
-            :disabled="!canUpdate || script.checking"
-            :content="i18n('updateScript') + ' | ' + i18nUpdateScriptForced"
-            :title="!canUpdate && canUpdateDeps ? i18nUpdateScriptForced : null"
-            v-on="{ contextmenu: (canUpdate || canUpdateDeps) && !script.checking && onUpdate }"
-            align="start">
-            <a
-              class="btn-ghost"
-              @click="onUpdate"
-              :data-hotkey="hotkeys.update"
-              :tabIndex="canUpdate ? tabIndex : -1">
-              <icon name="refresh" :invert.attr="canUpdate === -1 ? '' : null" />
-            </a>
-          </tooltip>
+        r"""            @click="onUpdate"
+            :data-hotkey="hotkeys.update"
+            :tabIndex="canUpdate ? tabIndex : -1">
+            <icon name="refresh" :invert.attr="canUpdate === -1 ? '' : null" />
+          </a>
         </template>""",
-        r"""          <tooltip
-            :disabled="!canUpdate || script.checking"
-            :content="i18n('updateScript') + ' | ' + i18nUpdateScriptForced"
-            :title="!canUpdate && canUpdateDeps ? i18nUpdateScriptForced : null"
-            v-on="{ contextmenu: (canUpdate || canUpdateDeps) && !script.checking && onUpdate }"
-            align="start">
-            <a
-              class="btn-ghost"
-              @click="onUpdate"
-              :data-hotkey="hotkeys.update"
-              :tabIndex="canUpdate ? tabIndex : -1">
-              <icon name="refresh" :invert.attr="canUpdate === -1 ? '' : null" />
-            </a>
-          </tooltip>
-          <tooltip :content="i18n('menuAddMatch')" :disabled="addMatchOpen" align="start">
-            <a class="btn-ghost" :tabIndex @click="onAddMatchToggle">
-              <icon name="plus"></icon>
-            </a>
-          </tooltip>
+        r"""            @click="onUpdate"
+            :data-hotkey="hotkeys.update"
+            :tabIndex="canUpdate ? tabIndex : -1">
+            <icon name="refresh" :invert.attr="canUpdate === -1 ? '' : null" />
+          </a>
+          <a
+            class="btn-ghost"
+            v-tooltip.start="!addMatchOpen && i18n('menuAddMatch')"
+            @click="onAddMatchToggle"
+            :tabIndex>
+            <icon name="plus"></icon>
+          </a>
         </template>""",
     ),
     (
         'src/options/views/tab-installed/script-item.vue',
-        r"""        </tooltip>
+        r"""          <icon name="undo"></icon>
+        </a>
       </template>
     </div>
   </div>
 </template>""",
-        r"""        </tooltip>
+        r"""          <icon name="undo"></icon>
+        </a>
       </template>
     </div>
     <div v-if="addMatchOpen" class="add-match-panel">
