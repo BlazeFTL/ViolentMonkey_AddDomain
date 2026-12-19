@@ -460,6 +460,125 @@ function toggleMenu(name) {""",
       closeSearch();
     } else if (item) {""",
     ),
+    # ---------- disabled scripts order: just disabled first, then site-specific ----------
+    (
+        '_locales/en/messages.yml',
+        r"""optionPopupShowDisabled:
+  description: Option to show disabled scripts in popup.
+  message: Show disabled scripts
+  touched: false
+""",
+        r"""optionPopupShowDisabled:
+  description: Option to show disabled scripts in popup.
+  message: Show disabled scripts
+  touched: false
+optionPopupSmartDisabled:
+  description: Option to keep disabled scripts right below enabled ones in popup.
+  message: Disabled right below enabled (just disabled first, then site-specific)
+""",
+    ),
+    (
+        'src/common/options-defaults.js',
+        r"""    enabledFirst: false,
+    groupRunAt: true,""",
+        r"""    enabledFirst: false,
+    smartDisabled: true,
+    groupRunAt: true,""",
+    ),
+    (
+        'src/common/ui/settings-popup.vue',
+        r"""    <setting-check name="filtersPopup.enabledFirst" :label="i18n('optionPopupEnabledFirst')"
+                   v-show="!settings[kFPHideDisabled]"/>
+  </div>
+""",
+        r"""    <setting-check name="filtersPopup.enabledFirst" :label="i18n('optionPopupEnabledFirst')"
+                   v-show="!settings[kFPHideDisabled]"/>
+  </div>
+  <div v-show="settings[kFPHideDisabled] !== 'hide'">
+    <setting-check name="filtersPopup.smartDisabled" :label="i18n('optionPopupSmartDisabled')"/>
+  </div>
+""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""import { getScriptHome, getScriptRunAt, getScriptSupportUrl, getScriptUpdateUrl } from '@/common/script';""",
+        r"""import {
+  getScriptHome, getScriptRunAt, getScriptSupportUrl, getScriptUpdateUrl, isAllSitesScript,
+} from '@/common/script';""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""const sortModes = getSortModes();
+""",
+        r"""const sortModes = getSortModes();
+const kDisabledAt = 'popupDisabledAt';
+const RECENT_DISABLED_MS = 30 * 60e3;
+/** Scripts disabled from the popup recently: { [id]: timestamp }, kept in localStorage. */
+const disabledAt = reactive(loadDisabledAt());
+""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""function makeActiveLinks() {""",
+        r"""function loadDisabledAt() {
+  const res = {};
+  try {
+    const data = JSON.parse(localStorage.getItem(kDisabledAt));
+    const min = Date.now() - RECENT_DISABLED_MS;
+    for (const id in data) if (data[id] > min) res[id] = data[id];
+  } catch {/**/}
+  return res;
+}
+function saveDisabledAt() {
+  try { localStorage.setItem(kDisabledAt, JSON.stringify(disabledAt)); } catch {/**/}
+}
+function makeActiveLinks() {""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""  const { enabledFirst, hideDisabled: hideDisabledRaw } = opts;
+""",
+        r"""  const { enabledFirst, hideDisabled: hideDisabledRaw } = opts;
+  const smartDisabled = opts.smartDisabled ?? optionsDefaults[kFiltersPopup].smartDisabled;
+  const recentMin = Date.now() - RECENT_DISABLED_MS;
+""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""    list.sort(!enabledFirst && !groupRunAt && !reversed
+      ? compare
+      : (a, b) =>
+        enabledFirst && (b.config.enabled - a.config.enabled) ||
+        groupRunAt && (b[RUN_AT] - a[RUN_AT]) ||
+        (reversed ? compare(b, a) : compare(a, b))
+    );""",
+        r"""    /* Ranks: 0 enabled, 1 just disabled here (newest first), 2 disabled site-specific,
+       3 disabled all-sites. Enabled always on top regardless of the sort mode. */
+    const ranks = smartDisabled && new Map(list.map(s => [s, s.config.enabled ? 0
+      : disabledAt[s.props.id] > recentMin ? 1
+        : isAllSitesScript(s) ? 3 : 2]));
+    list.sort(!enabledFirst && !groupRunAt && !reversed && !ranks
+      ? compare
+      : (a, b) =>
+        ranks && (ranks.get(a) - ranks.get(b)
+          || ranks.get(a) === 1 && (disabledAt[b.props.id] - disabledAt[a.props.id])) ||
+        !ranks && enabledFirst && (b.config.enabled - a.config.enabled) ||
+        groupRunAt && (b[RUN_AT] - a[RUN_AT]) ||
+        (reversed ? compare(b, a) : compare(a, b))
+    );""",
+    ),
+    (
+        'src/popup/views/app.vue',
+        r"""  .then(() => {
+    data.config.enabled = enabled;
+    if (!checkReload()) needsReload[id] = enabled !== data.runs;""",
+        r"""  .then(() => {
+    if (enabled) delete disabledAt[id];
+    else disabledAt[id] = Date.now();
+    saveDisabledAt();
+    data.config.enabled = enabled;
+    if (!checkReload()) needsReload[id] = enabled !== data.runs;""",
+    ),
 ]
 
 NEW_FILES = {
