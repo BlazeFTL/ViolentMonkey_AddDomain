@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "{aecec67f-0d10-4fa7-b7c7-609a2db280cf}": {
+      "updates": [
+        {
+          "version": "2.50.6.4353",
+          "update_link": "https://github.com/BlazeFTL/ViolentMonkey_AddDomain/releases/download/V2.50.6-Beta/ViolentMonkey_AddDomain-V2.50.6.4353.xpi",
+          "update_hash": "sha256:3509013d432bca98567d2f8a5c3ea40a88b393619fdcf66922a52aabf202a8e2"
+        }
+      ]
+    }
+  }
+}
