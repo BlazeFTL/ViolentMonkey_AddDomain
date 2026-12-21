@@ -43,19 +43,17 @@ async function setPopup(data, src) {
   /* SetPopup from a sub-frame may come first so we need to wait for the main page
    * because we only show the iframe menu for unique scripts that don't run in the main page */
   const isTop = frameId === 0;
-  const dataIds = data[IDS];
+  const dataIds = data.ids;
   if (!data[MORE]) {
     Object.assign(dataIds, await sendCmdDirectly('GetMoreIds', {
       url,
       [kTop]: isTop,
-      [IDS]: dataIds,
+      ids: dataIds,
       tab: IS_FIREFOX && src.tab,
     }));
   }
   if (!isTop) await mutex;
-  else {
-    store[IS_APPLIED] = data[INJECT_INTO] !== 'off'; // isApplied at the time of GetInjected
-  }
+  else store.injected = data[INJECT_INTO] !== 'off';
   let v;
   const idMap = isTop ? idMapMain : idMapFrames;
   const ids = Object.keys(dataIds)
