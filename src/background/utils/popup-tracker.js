@@ -1,7 +1,7 @@
 import { executeScript, extensionDetailsUrl, registerInjector } from '@/common/browser-scripts-api';
 import { getActiveTab, i18n, isEmpty, noop, promiseResolvers } from '@/common';
 import browser from '@/common/browser';
-import { cmdPopup, cmdPopupPort, kDiscard, kMainFrame } from '@/common/consts';
+import { cmdPopup, cmdPopupPort, DOC_TOP, kDiscard, kMainFrame } from '@/common/consts';
 import { extensionManifestAction } from '@/common/consts-ext';
 import { sendTabCmd } from '@/common/messaging';
 import broadcast from './broadcast';
@@ -36,12 +36,12 @@ export async function initPopup() {
     cachedSetPopup[0] = await augmentSetPopup(
       tabId,
       { ids: {}, menus: {} },
-      { tab, url, [kFrameId]: 0, [kTop]: 1 },
+      { tab, url, frameId: 0, [kTop]: DOC_TOP },
     );
   }
   if (!failure[0] && badgeData[INJECT] == null) {
     let state = badgeData[INJECT]
-      && await sendTabCmd(tabId, VIOLENTMONKEY, null, { [kFrameId]: 0 }).catch(noop)
+      && await sendTabCmd(tabId, VIOLENTMONKEY, null, { frameId: 0 }).catch(noop)
       || __.MV3 && await registerInjector() /* returns an error object if failed */;
     state ||= await executeScript(tabId, 'chrome.runtime.onMessage ? true : 0', 'document_start')
       .catch(noop);
@@ -78,11 +78,11 @@ addPublicCommands({
     if (popupPorts.has(tabId)) {
       return; // allowing the visible popup's onMessage to handle this message
     }
-    const pr = pending[tabId] = promiseResolvers();
+    const pr = pending[tabId] ||= promiseResolvers();
+    pr[src.frameId] = true;
+    if (src[kTop]) clearTimeout(pr.t); // the top frame will resolve it
+    else if (!pr[0]) pr.t ||= setTimeout(resolvePending, 100, tabId); // top may be non-injectable
     augmentSetPopup(tabId, data, src, key);
-    if (!src[kTop] && !cache.get(key)?.[0]) {
-      pr.t ||= setTimeout(resolvePending, 100, tabId);
-    }
   }
 });
 
@@ -105,19 +105,24 @@ async function augmentSetPopup(tabId, data, src, key) {
   const isTop = src[kTop];
   const area = getFrameArea(src.tab, isTop);
   const moreIds = getScriptsByURL(src.url, area, null, ids);
-  // Adding an entry for SetPopup command to see
-  const popupData = key && ((cache.get(key) || cache.put(key, {}))[src[kFrameId]] = []);
   Object.assign(ids, moreIds);
   if (!isEmpty(ids)) Object.assign(data, await getData({ ids: Object.keys(ids) }));
   if (__.DEBUG) console.log('augmentSetPopup DONE', data);
   if (isTop) resolvePending(tabId);
-  if (key) popupData.push(data, src);
-  else return [data, src];
+  const msg = [data, src];
+  if (!key) return msg;
+  const port = popupPorts.get(tabId);
+  if (port) port.postMessage(msg);
+  else (cache.get(key) || cache.put(key, {}))[src.frameId] = msg;
 }
 
 function resolvePending(tabId) {
-  pending[tabId]?.resolve();
-  delete pending[tabId];
+  const pr = pending[tabId];
+  if (pr) {
+    clearTimeout(pr.t);
+    pr.resolve();
+    delete pending[tabId];
+  }
 }
 
 onRuntimeConnect[cmdPopup] = (arg, port) => {
@@ -126,6 +131,9 @@ onRuntimeConnect[cmdPopup] = (arg, port) => {
   tabId = +tabId;
   if (!+cached) notifyTab(tabId, true);
   popupPorts.set(tabId, port);
+  // Frames that finished after InitPopup but before this connection
+  const missed = cache.pop(getCacheKey(tabId));
+  for (const id in missed) port.postMessage(missed[id]);
   port.onDisconnect.addListener(() => {
     popupPorts.delete(tabId);
     notifyTab(tabId, false);

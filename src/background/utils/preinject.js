@@ -1,6 +1,8 @@
 import { getActiveTab } from '@/common';
 import browser from '@/common/browser';
-import { AREA_INCOGNITO, AREA_TOP, kDownloadMode, kLogCapture, VALUES } from '@/common/consts';
+import {
+  AREA_INCOGNITO, AREA_TOP, DOC_TOP_PRERENDER, DOC_TOP_REIFY, kDownloadMode, kLogCapture, VALUES,
+} from '@/common/consts';
 import { sendTabCmd } from '@/common/messaging';
 import { deepCopy } from '@/common/object';
 import { CACHE_KEYS, getScriptsByURL, PROMISE } from './db';
@@ -37,13 +39,14 @@ addPublicCommands({
    * @return {Promise<VMInjection>}
    */
   async GetInjected({ url, [FORCE_CONTENT]: forceContent, done }, src) {
-    const { tab, [kFrameId]: frameId, [kTop]: isTop } = src;
+    const { tab, frameId, [kTop]: isTop } = src;
     // MV2 bg context is in spanning incognito mode and serves both normal and incognito tabs
     const { id: tabId, incognito } = tab;
-    const frameDoc = getFrameDocId(isTop, src[kDocumentId], frameId);
+    const frameDoc = getFrameDocId(isTop, src.documentId, frameId);
+    const isReal = isTop !== DOC_TOP_PRERENDER;
     const mcp = mcpActive && hasGrant(tabId) && startDocument(tabId, frameId);
     if (!url) url = src.url || tab.url;
-    clearFrameData(tabId, frameDoc);
+    if (isReal) clearFrameData(tabId, frameDoc);
     let skip = skippedTabs[tabId];
     if (skip > 0) { // first time loading the tab after skipScripts was invoked
       if (isTop) {
@@ -74,7 +77,7 @@ addPublicCommands({
       recordScripts(tabId, frameId, scripts, { reset: true });
       addValueOpener(scripts, tabId, frameDoc);
       addMenuConfig(inject);
-      if (isTop < 2/* skip prerendered pages*/ && scripts.length) {
+      if (isReal/* skip prerendered pages*/ && scripts.length) {
         updateVisitedTime(scripts);
       }
       inject.info.gmi[kDownloadMode] = downloadMode;
@@ -98,7 +101,7 @@ addPublicCommands({
     url,
   }, src) {
     if (!isApplied) return; // the user disabled injection right after page started loading
-    const { tab, [kFrameId]: frameId } = src;
+    const { tab, frameId } = src;
     const isTop = src[kTop];
     const tabId = tab.id;
     injectContentRealm(items, tabId, frameId);
@@ -111,7 +114,7 @@ addPublicCommands({
     const scripts = prepareScripts(env);
     triageRealms(scripts, forceContent, tabId, frameId);
     recordScripts(tabId, frameId, scripts);
-    addValueOpener(scripts, tabId, getFrameDocId(isTop, src[kDocumentId], frameId));
+    addValueOpener(scripts, tabId, getFrameDocId(isTop, src.documentId, frameId));
     if (isTop < 2/* skip prerendered pages*/ && scripts.length) {
       updateVisitedTime(scripts);
     }
@@ -121,15 +124,12 @@ addPublicCommands({
     };
   },
   Run({ ids, off, reset }, src) {
-    const {
-      [kDocumentId]: docId,
-      [kTop]: isTop,
-      tab: { id: tabId },
-    } = src;
+    const { tab, frameId, [kTop]: isTop } = src;
+    const { id: tabId, documentId: docId = frameId } = tab;
     const hasIds = ids.length;
-    setBadge(ids, off, reset, src);
-    if (hasIds) markRun(tabId, src[kFrameId] || 0, ids);
-    if (isTop === 3) {
+    setBadge(ids, off, reset, tab, frameId, isTop);
+    if (hasIds) markRun(tabId, frameId || 0, ids);
+    if (isTop === DOC_TOP_REIFY) {
       if (hasIds) {
         reifyValueOpener(ids, docId);
         updateVisitedTime(ids, true);
@@ -138,7 +138,7 @@ addPublicCommands({
       clearNotifications(tabId);
     }
     if (reset === 'bfcache' && hasIds) {
-      addValueOpener(ids, tabId, getFrameDocId(isTop, docId, src[kFrameId]));
+      addValueOpener(ids, tabId, getFrameDocId(isTop, docId, frameId));
     }
     if (reset) {
       setMenus({}, src, reset);
